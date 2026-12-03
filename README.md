@@ -69,4 +69,5 @@ Sau khi đã chạy `env.bat`:
 - [x] **Giai đoạn 3**: Danh mục xe, lọc/tìm kiếm, chi tiết, so sánh tối đa 3 xe, Admin CRUD & nhân bản xe; áp dụng **Composite**, **Factory Method**, **Prototype**, **Proxy**.
 - [x] **Giai đoạn 4**: Trang tính giá lăn bánh (`Decorator`) và tính trả góp từng kỳ (`Strategy`) tại `/quote`.
 - [x] **Giai đoạn 5**: Giỏ hàng (`/cart`), thanh toán đặt cọc/đủ (`/checkout`), theo dõi & hủy đơn (`/orders/**`); áp dụng **Builder**, **Chain of Responsibility**, **Adapter**, **State** và **CheckoutFacade**.
-- [ ] **Giai đoạn 6–8**: Thông báo & sự kiện, quản trị & báo cáo, hoàn thiện.
+- [x] **Giai đoạn 6**: Thông báo & sự kiện (`/notifications`); áp dụng **Bridge** và **Observer** cho cập nhật tồn kho, lịch sử trạng thái đơn và cảnh báo tồn kho thấp.
+- [ ] **Giai đoạn 7–8**: Quản trị & báo cáo, hoàn thiện.
