@@ -39,14 +39,39 @@
                         <strong class="ms-1" th:text="${vehicle.totalStock()}">0</strong> xe
                     </div>
 
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
                         <form th:action="@{/compare/add/{id}(id=${vehicle.id})}" method="post">
                             <button type="submit" class="btn btn-outline-primary">+ Thêm vào so sánh</button>
                         </form>
-                        <a th:href="@{/quote(vehicleId=${vehicle.id})}" class="btn btn-primary">
+                        <a th:href="@{/quote(vehicleId=${vehicle.id})}" class="btn btn-outline-secondary">
                             Tính giá lăn bánh &amp; Trả góp
                         </a>
                     </div>
+
+                    <form th:if="${!#lists.isEmpty(vehicle.variants)}" th:action="@{/cart/add}" method="post"
+                          class="row g-2 align-items-end border-top pt-3">
+                        <div class="col-sm-6">
+                            <label for="cartVariant" class="form-label small fw-semibold mb-1">Chọn phiên bản màu</label>
+                            <select id="cartVariant" name="variantId" class="form-select form-select-sm">
+                                <option th:each="variant : ${vehicle.variants}"
+                                        th:value="${variant.id}"
+                                        th:disabled="${variant.stockQty <= 0}"
+                                        th:text="${variant.colorName + ' (' + #numbers.formatInteger(variant.effectivePrice, 0, 'POINT') + ' ₫ - Còn ' + variant.stockQty + ')'}">
+                                    Màu
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-sm-2">
+                            <label for="cartQty" class="form-label small fw-semibold mb-1">SL</label>
+                            <input id="cartQty" type="number" name="quantity" value="1" min="1"
+                                   class="form-control form-control-sm">
+                        </div>
+                        <div class="col-sm-4">
+                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
+                                + Thêm vào giỏ hàng
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>

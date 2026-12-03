@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('Đơn hàng của tôi - MotoShop')}"></head>
+<body>
+<nav th:replace="~{layout/fragments :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 fw-bold mb-0">Lịch sử đơn hàng</h1>
+        <a th:href="@{/vehicles}" class="btn btn-outline-primary btn-sm">Mua thêm xe</a>
+    </div>
+
+    <div th:if="${#lists.isEmpty(orders)}" class="card border-0 shadow-sm p-5 text-center">
+        <p class="text-muted mb-3">Bạn chưa có đơn hàng nào.</p>
+        <div>
+            <a th:href="@{/vehicles}" class="btn btn-primary">Khám phá danh mục xe</a>
+        </div>
+    </div>
+
+    <div th:if="${!#lists.isEmpty(orders)}" class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Xe đặt mua</th>
+                    <th>Ngày đặt</th>
+                    <th>Phương thức</th>
+                    <th>Tổng tiền</th>
+                    <th>Đã thanh toán / Cọc</th>
+                    <th>Trạng thái</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="o : ${orders}">
+                    <td class="fw-bold" th:text="${'#' + o.id}">#1</td>
+                    <td>
+                        <span th:text="${o.primaryVehicleName}">Xe</span>
+                        <span class="text-muted" th:if="${o.totalVehicles > 1}"
+                              th:text="${' (+ ' + (o.totalVehicles - 1) + ' xe)'}"></span>
+                    </td>
+                    <td th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                    <td th:text="${o.paymentMethodLabel}">VNPay</td>
+                    <td class="fw-bold text-danger">
+                        <span th:text="${#numbers.formatInteger(o.totalPrice, 0, 'POINT')}">0</span> ₫
+                    </td>
+                    <td>
+                        <span th:text="${#numbers.formatInteger(o.depositAmount, 0, 'POINT')}">0</span> ₫
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${o.status.name() == 'CANCELLED'} ? 'bg-danger' : (${o.status.name() == 'DELIVERED'} ? 'bg-success' : 'bg-primary')"
+                              th:text="${o.statusLabel}">Chờ xác nhận</span>
+                    </td>
+                    <td class="text-end">
+                        <a th:href="@{/orders/{id}(id=${o.id})}" class="btn btn-outline-primary btn-sm">Chi tiết</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+</body>
+</html>
