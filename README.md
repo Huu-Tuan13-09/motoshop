@@ -4,7 +4,7 @@ Dự án website bán xe máy mới (xe số và xe ga) xây dựng theo kiến 
 
 ## 1. Công nghệ sử dụng
 - **Java**: Ngôn ngữ mức 17 (`maven.compiler.release=17`), chạy trên JDK 22 có sẵn.
-- **Framework**: Spring Boot 3.4.3 (Spring Web MVC, Thymeleaf, Spring Data JPA, Validation).
+- **Framework**: Spring Boot 3.4.3 (Spring Web MVC, Thymeleaf, Spring Data JPA, Spring Security, Validation, Bootstrap 5 WebJars).
 - **Cơ sở dữ liệu**:
   - Profile `dev` (mặc định): H2 Database lưu file tại `data/`.
   - Profile `mysql`: MySQL 8 (`localhost:3306/motoshop`).
@@ -54,6 +54,16 @@ Sau khi đã chạy `env.bat`:
     └── test/java/com/motoshop/ # Unit & integration tests
 ```
 
-## 5. Tiến độ thực hiện
+## 5. Tài khoản mẫu (`data.sql`)
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| Admin (`ROLE_ADMIN`) | `admin@motoshop.vn` | `admin123` |
+| Nhân viên (`ROLE_STAFF`) | `staff@motoshop.vn` | `staff123` |
+| Khách hàng (`ROLE_CUSTOMER`) | `an.nguyen@motoshop.vn` | `123456` |
+| Khách hàng (`ROLE_CUSTOMER`) | `binh.tran@motoshop.vn` | `123456` |
+
+## 6. Tiến độ thực hiện
 - [x] **Giai đoạn 0**: Khởi tạo môi trường cô lập, cấu trúc project Spring Boot, cấu hình `dev` (H2) & `mysql`, `AGENTS.md`, `.gitignore`, `README.md`, và khởi tạo Git.
-- [ ] **Giai đoạn 1–8**: Phân tích thiết kế, nền tảng, danh mục, giá & trả góp, giỏ hàng & đặt hàng, thông báo, quản trị & báo cáo, hoàn thiện.
+- [ ] **Giai đoạn 1**: Phân tích và thiết kế chi tiết (`docs/`).
+- [x] **Giai đoạn 2**: Entity & Repository theo ERD, `data.sql` dữ liệu mẫu, layout Thymeleaf (Bootstrap 5), đăng ký/đăng nhập (BCrypt), phân quyền 4 vai trò, và Singleton `ShopConfig`.
+- [ ] **Giai đoạn 3–8**: Danh mục xe, giá & trả góp, giỏ hàng & đặt hàng, thông báo, quản trị & báo cáo, hoàn thiện.
