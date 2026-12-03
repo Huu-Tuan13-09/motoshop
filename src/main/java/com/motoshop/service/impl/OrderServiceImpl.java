@@ -1,7 +1,9 @@
 package com.motoshop.service.impl;
 
+import com.motoshop.dto.AdminOrderRowDto;
 import com.motoshop.dto.OrderDetailDto;
 import com.motoshop.dto.OrderSummaryDto;
+import org.springframework.data.domain.Sort;
 import com.motoshop.exception.IllegalStateTransitionException;
 import com.motoshop.exception.ResourceNotFoundException;
 import com.motoshop.model.entity.Order;
@@ -65,6 +67,51 @@ public class OrderServiceImpl implements OrderService {
                     );
                 })
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AdminOrderRowDto> listOrdersForStaff(OrderStatus statusFilter) {
+        List<Order> orders = statusFilter != null
+                ? orderRepository.findByStatusOrderByCreatedAtDesc(statusFilter)
+                : orderRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        return orders.stream()
+                .map(o -> {
+                    int totalVehicles = o.getItems().stream().mapToInt(OrderItem::getQuantity).sum();
+                    String firstVehicle = o.getItems().isEmpty()
+                            ? "Đơn hàng"
+                            : o.getItems().get(0).getVariant().getVehicle().getName();
+                    OrderState state = OrderStateFactory.fromStatus(o.getStatus());
+                    return new AdminOrderRowDto(
+                            o.getId(),
+                            o.getUser().getFullName(),
+                            o.getUser().getEmail(),
+                            o.getStatus(),
+                            o.getStatus().getDisplayName(),
+                            o.getTotalPrice(),
+                            o.getDepositAmount(),
+                            o.getPaymentMethod().getDisplayName(),
+                            o.getCreatedAt(),
+                            totalVehicles,
+                            firstVehicle,
+                            canPerform(state::confirm),
+                            canPerform(state::deposit),
+                            canPerform(state::markReady),
+                            canPerform(state::deliver),
+                            canPerform(state::cancel)
+                    );
+                })
+                .toList();
+    }
+
+    private boolean canPerform(java.util.function.Supplier<OrderState> transition) {
+        try {
+            transition.get();
+            return true;
+        } catch (IllegalStateTransitionException ex) {
+            return false;
+        }
     }
 
     @Override

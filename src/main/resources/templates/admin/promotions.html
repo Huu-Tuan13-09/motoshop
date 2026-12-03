@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('Quản lý khuyến mãi - MotoShop Admin')}"></head>
+<body>
+<nav th:replace="~{layout/fragments :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Quản lý mã khuyến mãi</h1>
+            <p class="text-muted small mb-0">Thêm mới, chỉnh sửa thời hạn và bật/tắt mã giảm giá áp dụng khi báo giá &amp; đặt hàng.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+            <a th:href="@{/admin/promotions/new}" class="btn btn-primary btn-sm">+ Thêm khuyến mãi</a>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Mã code</th>
+                    <th>Loại</th>
+                    <th>Giá trị</th>
+                    <th>Hiệu lực</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${promotions}">
+                    <td th:text="${p.id}">1</td>
+                    <td><code class="fw-bold fs-6" th:text="${p.code}">TET2026</code></td>
+                    <td th:text="${p.typeLabel}">Số tiền cố định</td>
+                    <td class="fw-semibold text-danger">
+                        <span th:if="${p.type.name() == 'PERCENT'}" th:text="${#numbers.formatDecimal(p.promoValue, 0, 1) + ' %'}">5 %</span>
+                        <span th:if="${p.type.name() == 'FIXED'}" th:text="${#numbers.formatInteger(p.promoValue, 0, 'POINT') + ' ₫'}">1.000.000 ₫</span>
+                    </td>
+                    <td>
+                        <span th:text="${#temporals.format(p.validFrom, 'dd/MM/yyyy')}">01/01/2026</span>
+                        –
+                        <span th:text="${#temporals.format(p.validTo, 'dd/MM/yyyy')}">31/12/2026</span>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="${p.active} ? 'bg-success' : 'bg-secondary'"
+                              th:text="${p.active} ? 'Đang kích hoạt' : 'Tạm tắt'">Đang kích hoạt</span>
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <a th:href="@{/admin/promotions/{id}/edit(id=${p.id})}" class="btn btn-outline-primary btn-sm">Sửa</a>
+                            <form th:action="@{/admin/promotions/{id}/toggle(id=${p.id})}" method="post">
+                                <button type="submit" class="btn btn-outline-warning btn-sm"
+                                        th:text="${p.active} ? 'Tắt' : 'Bật'">Tắt</button>
+                            </form>
+                            <form th:action="@{/admin/promotions/{id}/delete(id=${p.id})}" method="post"
+                                  onsubmit="return confirm('Xóa mã khuyến mãi này?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+</body>
+</html>

@@ -46,6 +46,9 @@
                         <a th:href="@{/quote(vehicleId=${vehicle.id})}" class="btn btn-outline-secondary">
                             Tính giá lăn bánh &amp; Trả góp
                         </a>
+                        <a th:href="@{/test-drive(vehicleId=${vehicle.id})}" class="btn btn-outline-success">
+                            Đăng ký lái thử
+                        </a>
                     </div>
 
                     <form th:if="${!#lists.isEmpty(vehicle.variants)}" th:action="@{/cart/add}" method="post"

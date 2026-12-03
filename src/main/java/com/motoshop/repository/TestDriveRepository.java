@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface TestDriveRepository extends JpaRepository<TestDrive, Long> {
     List<TestDrive> findByUserIdOrderByScheduledAtDesc(Long userId);
+    List<TestDrive> findAllByOrderByScheduledAtDesc();
 }

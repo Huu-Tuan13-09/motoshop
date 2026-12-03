@@ -23,8 +23,16 @@
                     <h2 class="h5 fw-bold">Nghiệp vụ bán hàng (Staff &amp; Admin)</h2>
                     <p class="text-muted small">Xử lý đơn đặt cọc, trạng thái đơn hàng và lịch hẹn lái thử.</p>
                     <ul class="list-group list-group-flush small">
-                        <li class="list-group-item">Quản lý đơn hàng (<code>/admin/orders</code>) — Giai đoạn 7</li>
-                        <li class="list-group-item">Quản lý lịch lái thử (<code>/admin/test-drives</code>) — Giai đoạn 7</li>
+                        <li class="list-group-item">
+                            <a th:href="@{/admin/orders}" class="fw-semibold text-decoration-none">
+                                Quản lý &amp; xử lý đơn hàng (<code>/admin/orders</code>)
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a th:href="@{/admin/test-drives}" class="fw-semibold text-decoration-none">
+                                Quản lý lịch lái thử (<code>/admin/test-drives</code>)
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </div>
@@ -40,7 +48,26 @@
                                 Quản lý xe &amp; nhân bản (<code>/admin/vehicles</code>)
                             </a>
                         </li>
-                        <li class="list-group-item">Tồn kho, khuyến mãi, báo cáo, hoàn tác — Giai đoạn 7</li>
+                        <li class="list-group-item">
+                            <a th:href="@{/admin/stock}" class="fw-semibold text-decoration-none">
+                                Tồn kho, đổi giá &amp; trạng thái nhanh (<code>/admin/stock</code>)
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a th:href="@{/admin/promotions}" class="fw-semibold text-decoration-none">
+                                Quản lý mã khuyến mãi (<code>/admin/promotions</code>)
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a th:href="@{/admin/action-log}" class="fw-semibold text-decoration-none">
+                                Nhật ký thao tác &amp; Hoàn tác Command (<code>/admin/action-log</code>)
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a th:href="@{/admin/reports/revenue}" class="fw-semibold text-decoration-none">
+                                Báo cáo &amp; xuất CSV (<code>/admin/reports/revenue</code>)
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </div>

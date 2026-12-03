@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('Nhật ký thao tác & Hoàn tác - MotoShop Admin')}"></head>
+<body>
+<nav th:replace="~{layout/fragments :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Nhật ký thao tác quản trị (Command)</h1>
+            <p class="text-muted small mb-0">Theo dõi payload trước/sau và hoàn tác nhanh thao tác thay đổi giá, tồn kho, trạng thái xe.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <form th:action="@{/admin/action-log/undo}" method="post">
+                <button type="submit" class="btn btn-warning btn-sm fw-semibold">Hoàn tác lệnh gần nhất</button>
+            </form>
+            <a th:href="@{/admin/stock}" class="btn btn-outline-primary btn-sm">Kho &amp; Giá</a>
+            <a th:href="@{/admin}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Thời gian</th>
+                    <th>Người thực hiện</th>
+                    <th>Loại lệnh</th>
+                    <th>Mô tả</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Hoàn tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(logs)}">
+                    <td colspan="7" class="text-center text-muted py-4">Chưa có thao tác nào được ghi lại.</td>
+                </tr>
+                <tr th:each="log : ${logs}">
+                    <td th:text="${log.id}">1</td>
+                    <td th:text="${#temporals.format(log.executedAt, 'dd/MM/yyyy HH:mm:ss')}">01/01/2026</td>
+                    <td>
+                        <div class="fw-semibold" th:text="${log.adminName}">Admin</div>
+                        <div class="text-muted" th:text="${log.adminEmail}">admin@motoshop.vn</div>
+                    </td>
+                    <td><code th:text="${log.commandType}">UPDATE_PRICE</code></td>
+                    <td>
+                        <div class="fw-semibold" th:text="${log.description}">Mô tả</div>
+                        <details class="mt-1 text-muted">
+                            <summary>Chi tiết payload trước/sau</summary>
+                            <div>Trước: <code th:text="${log.payloadBefore}">{}</code></div>
+                            <div>Sau: <code th:text="${log.payloadAfter}">{}</code></div>
+                        </details>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${log.undone} ? 'bg-secondary' : 'bg-success'"
+                              th:text="${log.undone} ? 'Đã hoàn tác' : 'Đang hiệu lực'">Đang hiệu lực</span>
+                    </td>
+                    <td class="text-end">
+                        <form th:if="${!log.undone}" th:action="@{/admin/action-log/{id}/undo(id=${log.id})}" method="post">
+                            <button type="submit" class="btn btn-outline-warning btn-sm">Hoàn tác</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+</body>
+</html>

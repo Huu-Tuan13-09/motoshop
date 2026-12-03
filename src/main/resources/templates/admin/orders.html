@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('Xử lý đơn hàng - MotoShop Admin')}"></head>
+<body>
+<nav th:replace="~{layout/fragments :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Xử lý đơn hàng</h1>
+            <p class="text-muted small mb-0">Chuyển trạng thái theo State; Observer tự động ghi lịch sử, cập nhật kho và thông báo khách.</p>
+        </div>
+        <a th:href="@{/admin}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a th:href="@{/admin/orders}" class="btn btn-sm"
+           th:classappend="${selectedStatus == null} ? 'btn-primary' : 'btn-outline-secondary'">Tất cả</a>
+        <a th:each="st : ${statuses}"
+           th:href="@{/admin/orders(status=${st.name()})}"
+           th:text="${st.displayName}"
+           class="btn btn-sm"
+           th:classappend="${selectedStatus == st} ? 'btn-primary' : 'btn-outline-secondary'">Trạng thái</a>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Sản phẩm</th>
+                    <th>Tổng / Cọc</th>
+                    <th>Thanh toán</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày tạo</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(orders)}">
+                    <td colspan="8" class="text-center text-muted py-4">Không có đơn hàng nào phù hợp.</td>
+                </tr>
+                <tr th:each="o : ${orders}">
+                    <td>
+                        <a th:href="@{/orders/{id}(id=${o.id})}" class="fw-bold text-decoration-none"
+                           th:text="'#' + ${o.id}">#1</a>
+                    </td>
+                    <td>
+                        <div class="fw-semibold" th:text="${o.customerName}">Khách hàng</div>
+                        <div class="text-muted" th:text="${o.customerEmail}">email</div>
+                    </td>
+                    <td>
+                        <span th:text="${o.primaryVehicleName}">Xe máy</span>
+                        <span class="text-muted" th:text="'(' + ${o.totalVehicles} + ' xe)'">(1 xe)</span>
+                    </td>
+                    <td>
+                        <div class="fw-semibold text-danger">
+                            <span th:text="${#numbers.formatInteger(o.totalPrice, 0, 'POINT')}">0</span> ₫
+                        </div>
+                        <div class="text-muted">
+                            Cọc: <span th:text="${#numbers.formatInteger(o.depositAmount, 0, 'POINT')}">0</span> ₫
+                        </div>
+                    </td>
+                    <td th:text="${o.paymentMethodLabel}">VNPay</td>
+                    <td>
+                        <span class="badge bg-info text-dark" th:text="${o.statusLabel}">Chờ xác nhận</span>
+                    </td>
+                    <td th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                            <a th:href="@{/orders/{id}(id=${o.id})}" class="btn btn-outline-secondary btn-sm">Chi tiết</a>
+                            <form th:if="${o.canConfirm}" th:action="@{/admin/orders/{id}/confirm(id=${o.id})}" method="post">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Xác nhận</button>
+                            </form>
+                            <form th:if="${o.canDeposit}" th:action="@{/admin/orders/{id}/deposit(id=${o.id})}" method="post">
+                                <button type="submit" class="btn btn-outline-info btn-sm">Nhận cọc</button>
+                            </form>
+                            <form th:if="${o.canMarkReady}" th:action="@{/admin/orders/{id}/ready(id=${o.id})}" method="post">
+                                <button type="submit" class="btn btn-outline-warning btn-sm">Sẵn sàng</button>
+                            </form>
+                            <form th:if="${o.canDeliver}" th:action="@{/admin/orders/{id}/deliver(id=${o.id})}" method="post">
+                                <button type="submit" class="btn btn-success btn-sm">Giao xe</button>
+                            </form>
+                            <form th:if="${o.canCancel}" th:action="@{/admin/orders/{id}/cancel(id=${o.id})}" method="post"
+                                  onsubmit="return confirm('Xác nhận hủy đơn hàng này?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Hủy</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+</body>
+</html>
