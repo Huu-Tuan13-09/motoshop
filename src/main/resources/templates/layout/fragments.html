@@ -30,7 +30,7 @@
                     <a class="nav-link" th:href="@{/compare}">So sánh xe</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link disabled" href="#" title="Mở ở Giai đoạn 4">Tính giá &amp; Trả góp</a>
+                    <a class="nav-link" th:href="@{/quote}">Tính giá &amp; Trả góp</a>
                 </li>
                 <li class="nav-item" sec:authorize="hasAnyRole('STAFF', 'ADMIN')">
                     <a class="nav-link text-warning fw-semibold" th:href="@{/admin}">Quản trị</a>

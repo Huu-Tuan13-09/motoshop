@@ -43,8 +43,9 @@
                         <form th:action="@{/compare/add/{id}(id=${vehicle.id})}" method="post">
                             <button type="submit" class="btn btn-outline-primary">+ Thêm vào so sánh</button>
                         </form>
-                        <button type="button" class="btn btn-outline-secondary" disabled
-                                title="Sẽ kích hoạt ở Giai đoạn 4">Tính giá lăn bánh &amp; Trả góp (GĐ4)</button>
+                        <a th:href="@{/quote(vehicleId=${vehicle.id})}" class="btn btn-primary">
+                            Tính giá lăn bánh &amp; Trả góp
+                        </a>
                     </div>
                 </div>
             </div>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('Tính giá lăn bánh & Trả góp - MotoShop')}"></head>
+<body>
+<nav th:replace="~{layout/fragments :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Tính giá lăn bánh &amp; Trả góp</h1>
+            <p class="text-muted small mb-0">
+                Áp dụng <strong>Decorator</strong> cho từng khoản chi phí lăn bánh và <strong>Strategy</strong> cho lịch trả góp từng kỳ.
+            </p>
+        </div>
+        <a th:href="@{/vehicles}" class="btn btn-outline-primary btn-sm">Xem danh mục xe</a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Form tuy chon ben trai -->
+        <div class="col-lg-5">
+            <form th:action="@{/quote}" th:object="${quoteForm}" method="post" class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">1. Tùy chọn xe, chi phí &amp; trả góp</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="vehicleSelect" class="form-label fw-semibold">Mẫu xe</label>
+                        <select id="vehicleSelect" class="form-select" th:field="*{vehicleId}"
+                                onchange="window.location.href='/quote?vehicleId=' + this.value;">
+                            <option th:each="v : ${options.vehicles}" th:value="${v.id}"
+                                    th:text="${v.name + ' (' + #numbers.formatInteger(v.basePrice, 0, 'POINT') + ' ₫)'}">
+                                Xe mẫu
+                            </option>
+                        </select>
+                        <div class="text-danger small mt-1" th:errors="*{vehicleId}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="variantSelect" class="form-label fw-semibold">Phiên bản màu sắc</label>
+                        <select id="variantSelect" class="form-select" th:field="*{variantId}">
+                            <option th:each="vv : ${options.variantsOfSelectedVehicle}" th:value="${vv.id}"
+                                    th:text="${vv.colorName + ' (' + #numbers.formatInteger(vv.effectivePrice, 0, 'POINT') + ' ₫)'}">
+                                Màu
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="provinceSelect" class="form-label fw-semibold">Tỉnh / Thành phố đăng ký biển số</label>
+                        <select id="provinceSelect" class="form-select" th:field="*{province}">
+                            <option th:each="entry : ${options.provinces.entrySet()}"
+                                    th:value="${entry.key}" th:text="${entry.value}">Hà Nội</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Phụ kiện mua kèm</label>
+                        <div class="border rounded p-2 bg-light">
+                            <div class="form-check" th:each="acc : ${options.accessories}">
+                                <input class="form-check-input" type="checkbox"
+                                       th:id="${'acc_' + acc.id}" th:value="${acc.id}" th:field="*{accessoryIds}">
+                                <label class="form-check-label small d-flex justify-content-between"
+                                       th:for="${'acc_' + acc.id}">
+                                    <span th:text="${acc.name}">Phụ kiện</span>
+                                    <span class="text-muted"
+                                          th:text="${#numbers.formatInteger(acc.price, 0, 'POINT') + ' ₫'}">0 ₫</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="insuranceSelect" class="form-label fw-semibold">Gói bảo hiểm</label>
+                        <select id="insuranceSelect" class="form-select" th:field="*{insuranceId}">
+                            <option value="">-- Không chọn bảo hiểm --</option>
+                            <option th:each="ins : ${options.insurancePackages}" th:value="${ins.id}"
+                                    th:text="${ins.name + ' (+' + #numbers.formatInteger(ins.price, 0, 'POINT') + ' ₫)'}">
+                                Bảo hiểm
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="promoInput" class="form-label fw-semibold">Mã khuyến mãi</label>
+                        <input id="promoInput" type="text" class="form-control" th:field="*{promotionCode}"
+                               placeholder="Ví dụ: TET2026 hoặc GIAM5PT">
+                        <div class="form-text">Mã gợi ý: <code>TET2026</code> (-1.000.000 ₫), <code>GIAM5PT</code> (-5% giá xe).</div>
+                    </div>
+
+                    <hr>
+                    <h2 class="h6 fw-bold mb-3">Tùy chọn trả góp</h2>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="downPercent" class="form-label small fw-semibold">Trả trước (%)</label>
+                            <input id="downPercent" type="number" class="form-control" th:field="*{downPaymentPercent}"
+                                   min="0" max="90" step="5"
+                                   th:classappend="${#fields.hasErrors('downPaymentPercent')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{downPaymentPercent}"></div>
+                        </div>
+                        <div class="col-6">
+                            <label for="monthsSelect" class="form-label small fw-semibold">Kỳ hạn (tháng)</label>
+                            <select id="monthsSelect" class="form-select" th:field="*{installmentMonths}">
+                                <option value="6">6 tháng</option>
+                                <option value="12">12 tháng</option>
+                                <option value="18">18 tháng</option>
+                                <option value="24">24 tháng</option>
+                                <option value="36">36 tháng</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label for="strategySelect" class="form-label small fw-semibold">Phương pháp tính</label>
+                            <select id="strategySelect" class="form-select" th:field="*{installmentType}">
+                                <option th:each="st : ${options.installmentTypes}"
+                                        th:value="${st}" th:text="${st.displayName}">Phương pháp</option>
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <label for="rateInput" class="form-label small fw-semibold">Lãi suất (%/năm)</label>
+                            <input id="rateInput" type="number" step="0.1" min="0" max="50"
+                                   class="form-control" th:field="*{annualRatePercent}"
+                                   th:classappend="${#fields.hasErrors('annualRatePercent')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{annualRatePercent}"></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Tính giá &amp; Lịch trả góp</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Bang ket qua ben phai -->
+        <div class="col-lg-7" th:if="${quoteResult != null}">
+            <div th:if="${quoteResult.promotionWarning != null}" class="alert alert-warning"
+                 th:text="${quoteResult.promotionWarning}"></div>
+
+            <!-- 1. Bang chi tiet gia lan banh (Decorator) -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">2. Bảng chi tiết giá lăn bánh (Decorator)</span>
+                    <span class="badge bg-light text-dark border" th:text="${quoteResult.provinceLabel}">Hà Nội</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light small">
+                        <tr>
+                            <th>Khoản mục</th>
+                            <th class="text-end">Số tiền</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="line : ${quoteResult.priceBreakdown}">
+                            <td th:text="${line.label}">Khoản mục</td>
+                            <td class="text-end fw-semibold"
+                                th:classappend="${line.amount.signum() < 0} ? 'text-success' : ''">
+                                <span th:if="${line.amount.signum() < 0}">-</span><span th:text="${#numbers.formatInteger(line.amount.abs(), 0, 'POINT')}">0</span> ₫
+                            </td>
+                        </tr>
+                        </tbody>
+                        <tfoot class="table-primary">
+                        <tr>
+                            <th class="fs-5">Tổng giá lăn bánh</th>
+                            <th class="text-end fs-5 text-danger">
+                                <span th:text="${#numbers.formatInteger(quoteResult.rollingPrice, 0, 'POINT')}">0</span> ₫
+                            </th>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. Bang ke hoach tra gop & chi tiet tung ky (Strategy) -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">3. Kế hoạch trả góp từng kỳ (Strategy)</span>
+                    <span th:if="${quoteResult.installmentPlan != null}"
+                          class="badge bg-info text-dark"
+                          th:text="${quoteResult.installmentPlan.strategyName}">Chiến lược</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-4">
+                            <div class="border rounded p-2 bg-light">
+                                <div class="text-muted small">Trả trước (<span th:text="${quoteResult.downPaymentPercent}">20</span>%)</div>
+                                <div class="fw-bold text-dark"
+                                     th:text="${#numbers.formatInteger(quoteResult.downPaymentAmount, 0, 'POINT') + ' ₫'}">0 ₫</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="border rounded p-2 bg-light">
+                                <div class="text-muted small">Số tiền vay (P)</div>
+                                <div class="fw-bold text-primary"
+                                     th:text="${#numbers.formatInteger(quoteResult.loanPrincipal, 0, 'POINT') + ' ₫'}">0 ₫</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4" th:if="${quoteResult.installmentPlan != null}">
+                            <div class="border rounded p-2 bg-light">
+                                <div class="text-muted small">Trả mỗi tháng (kỳ đầu)</div>
+                                <div class="fw-bold text-danger"
+                                     th:text="${#numbers.formatInteger(quoteResult.installmentPlan.monthlyPayment, 0, 'POINT') + ' ₫'}">0 ₫</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:if="${quoteResult.installmentPlan != null}" class="row g-2 mb-3 small">
+                        <div class="col-sm-6">
+                            Tổng tiền lãi dự kiến:
+                            <strong class="text-warning"
+                                    th:text="${#numbers.formatInteger(quoteResult.installmentPlan.totalInterest, 0, 'POINT') + ' ₫'}">0 ₫</strong>
+                        </div>
+                        <div class="col-sm-6 text-sm-end">
+                            Tổng tiền trả góp (Gốc + Lãi):
+                            <strong class="text-danger"
+                                    th:text="${#numbers.formatInteger(quoteResult.installmentPlan.totalPayment, 0, 'POINT') + ' ₫'}">0 ₫</strong>
+                        </div>
+                    </div>
+
+                    <div th:if="${quoteResult.installmentPlan != null}" class="table-responsive">
+                        <table class="table table-sm table-striped align-middle mb-0 small">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Kỳ</th>
+                                <th class="text-end">Dư nợ đầu kỳ</th>
+                                <th class="text-end">Tiền gốc</th>
+                                <th class="text-end">Tiền lãi</th>
+                                <th class="text-end">Tổng trả kỳ</th>
+                                <th class="text-end">Dư nợ cuối kỳ</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item : ${quoteResult.installmentPlan.schedule}">
+                                <td th:text="${'Kỳ ' + item.period}">Kỳ 1</td>
+                                <td class="text-end" th:text="${#numbers.formatInteger(item.openingBalance, 0, 'POINT')}">0</td>
+                                <td class="text-end" th:text="${#numbers.formatInteger(item.principalAmount, 0, 'POINT')}">0</td>
+                                <td class="text-end" th:text="${#numbers.formatInteger(item.interestAmount, 0, 'POINT')}">0</td>
+                                <td class="text-end fw-semibold" th:text="${#numbers.formatInteger(item.totalAmount, 0, 'POINT')}">0</td>
+                                <td class="text-end" th:text="${#numbers.formatInteger(item.closingBalance, 0, 'POINT')}">0</td>
+                            </tr>
+                            </tbody>
+                            <tfoot class="table-secondary fw-bold">
+                            <tr>
+                                <td>Tổng</td>
+                                <td></td>
+                                <td class="text-end"
+                                    th:text="${#numbers.formatInteger(quoteResult.installmentPlan.totalPrincipalPaid(), 0, 'POINT')}">0</td>
+                                <td class="text-end"
+                                    th:text="${#numbers.formatInteger(quoteResult.installmentPlan.totalInterest, 0, 'POINT')}">0</td>
+                                <td class="text-end text-danger"
+                                    th:text="${#numbers.formatInteger(quoteResult.installmentPlan.totalPayment, 0, 'POINT')}">0</td>
+                                <td class="text-end">0</td>
+                            </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+</body>
+</html>
