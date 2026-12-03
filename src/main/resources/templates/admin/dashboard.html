@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/fragments :: head('Quản trị - MotoShop')}"></head>
+<body>
+<nav th:replace="~{layout/fragments :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Bảng điều khiển quản trị</h1>
+            <p class="text-muted mb-0">
+                Tài khoản đang đăng nhập: <strong sec:authentication="name">admin@motoshop.vn</strong>
+            </p>
+        </div>
+        <a th:href="@{/}" class="btn btn-outline-secondary btn-sm">Về trang cửa hàng</a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h2 class="h5 fw-bold">Nghiệp vụ bán hàng (Staff &amp; Admin)</h2>
+                    <p class="text-muted small">Xử lý đơn đặt cọc, trạng thái đơn hàng và lịch hẹn lái thử.</p>
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item">Quản lý đơn hàng (<code>/admin/orders</code>) — Giai đoạn 7</li>
+                        <li class="list-group-item">Quản lý lịch lái thử (<code>/admin/test-drives</code>) — Giai đoạn 7</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6" sec:authorize="hasRole('ADMIN')">
+            <div class="card border-0 shadow-sm h-100 border-start border-4 border-primary">
+                <div class="card-body">
+                    <h2 class="h5 fw-bold">Quản trị hệ thống (Chỉ Admin)</h2>
+                    <p class="text-muted small">Quản lý sản phẩm, kho, khuyến mãi, báo cáo và nhật ký hoàn tác.</p>
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item">Quản lý xe &amp; nhân bản (<code>/admin/vehicles</code>) — Giai đoạn 3</li>
+                        <li class="list-group-item">Tồn kho, khuyến mãi, báo cáo, hoàn tác — Giai đoạn 7</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+</body>
+</html>

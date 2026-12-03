@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300" viewBox="0 0 480 300">
+  <rect width="480" height="300" fill="#f1f5f9"/>
+  <circle cx="145" cy="210" r="46" fill="none" stroke="#1e293b" stroke-width="10"/>
+  <circle cx="335" cy="210" r="46" fill="none" stroke="#1e293b" stroke-width="10"/>
+  <path d="M145 210 L215 155 L290 155 L335 210 M215 155 L195 115 L155 115 M290 155 L270 105 L315 95" fill="none" stroke="#dc2626" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="240" y="55" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#334155">XE SỐ MOTOSHOP</text>
+</svg>

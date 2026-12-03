@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} ?: 'MotoShop - Cửa hàng xe máy mới'">MotoShop</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+
+<body>
+<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/}">MotoShop</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+                aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNavbar">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/}">Trang chủ</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link disabled" href="#" title="Mở ở Giai đoạn 3">Danh mục xe</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link disabled" href="#" title="Mở ở Giai đoạn 4">Tính giá &amp; Trả góp</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasAnyRole('STAFF', 'ADMIN')">
+                    <a class="nav-link text-warning fw-semibold" th:href="@{/admin}">Quản trị</a>
+                </li>
+            </ul>
+
+            <div class="d-flex align-items-center gap-2">
+                <div sec:authorize="isAnonymous()" class="d-flex gap-2">
+                    <a class="btn btn-outline-light btn-sm" th:href="@{/login}">Đăng nhập</a>
+                    <a class="btn btn-primary btn-sm" th:href="@{/register}">Đăng ký</a>
+                </div>
+                <div sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-2 text-light">
+                    <span class="small">
+                        Xin chào, <strong sec:authentication="name">user@motoshop.vn</strong>
+                    </span>
+                    <span class="badge bg-info text-dark" sec:authorize="hasRole('ADMIN')">Admin</span>
+                    <span class="badge bg-warning text-dark" sec:authorize="hasRole('STAFF')">Nhân viên</span>
+                    <span class="badge bg-success" sec:authorize="hasRole('CUSTOMER')">Khách hàng</span>
+                    <form th:action="@{/logout}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-outline-light btn-sm">Đăng xuất</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<footer th:fragment="footer" class="bg-dark text-secondary py-4 mt-5">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+        <span>&copy; 2026 MotoShop — Cửa hàng xe máy mới (Xe số &amp; Xe ga)</span>
+        <span class="small">Kiến trúc MVC &amp; Design Patterns • Giao diện tiếng Việt</span>
+    </div>
+</footer>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+</th:block>
+</body>
+</html>

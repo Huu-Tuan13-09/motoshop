@@ -1,14 +1,85 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${title}">MotoShop</title>
-</head>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/fragments :: head(${title})}"></head>
 <body>
-    <main>
-        <h1>MotoShop</h1>
-        <p>Khung ứng dụng Spring Boot (Giai đoạn 0) đã sẵn sàng.</p>
-    </main>
+<nav th:replace="~{layout/fragments :: navbar}"></nav>
+
+<main class="container py-4">
+    <section class="hero-card p-4 p-md-5 mb-4 shadow-sm">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1 class="display-6 fw-bold mb-2">MotoShop — Xe Máy Mới Chính Hãng</h1>
+                <p class="lead mb-3 text-light opacity-75">
+                    Hệ thống bán lẻ xe số và xe tay ga mới với báo giá lăn bánh minh bạch, hỗ trợ trả góp và đặt hàng trực tuyến.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a sec:authorize="isAnonymous()" th:href="@{/register}" class="btn btn-primary">Tạo tài khoản khách hàng</a>
+                    <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-outline-light">Đăng nhập</a>
+                    <a sec:authorize="hasAnyRole('STAFF', 'ADMIN')" th:href="@{/admin}" class="btn btn-warning">Vào trang quản trị</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">Tổng mẫu xe đang bán</div>
+                <div class="fs-3 fw-bold text-primary" th:text="${summary.totalActiveVehicles}">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">Dòng xe số</div>
+                <div class="fs-3 fw-bold text-danger" th:text="${summary.motorbikeCount}">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">Dòng xe ga</div>
+                <div class="fs-3 fw-bold text-info" th:text="${summary.scooterCount}">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">Hãng phân phối</div>
+                <div class="fs-3 fw-bold text-dark" th:text="${summary.brandCount}">0</div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4 fw-bold mb-0">Một số mẫu xe nổi bật</h2>
+            <span class="text-muted small">Dữ liệu mẫu từ data.sql</span>
+        </div>
+
+        <div class="row g-3" th:if="${!#lists.isEmpty(summary.featuredVehicles)}">
+            <div class="col-sm-6 col-lg-4" th:each="vehicle : ${summary.featuredVehicles}">
+                <div class="card h-100 shadow-sm border-0">
+                    <img th:src="@{${vehicle.imageUrl}}" class="card-img-top bg-light p-2"
+                         th:alt="${vehicle.name}" style="height: 190px; object-fit: contain;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-secondary" th:text="${vehicle.brandName}">Hãng</span>
+                            <span class="badge bg-light text-dark border" th:text="${vehicle.vehicleTypeLabel}">Loại</span>
+                        </div>
+                        <h3 class="h6 fw-bold mb-1" th:text="${vehicle.name}">Tên xe</h3>
+                        <p class="text-muted small mb-2">
+                            Dung tích: <span th:text="${vehicle.engineCc}">110</span> cc
+                        </p>
+                        <div class="fw-bold text-danger fs-5">
+                            <span th:text="${#numbers.formatInteger(vehicle.basePrice, 0, 'POINT')}">0</span> ₫
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
 </body>
 </html>
