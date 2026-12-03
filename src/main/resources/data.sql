@@ -1,0 +1,1 @@
+-- Du lieu mau cho MotoShop se duoc bo sung o Giai doan 2.

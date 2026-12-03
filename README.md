@@ -1,0 +1,59 @@
+# MotoShop — Website Bán Xe Máy Mới (MVC + Design Pattern)
+
+Dự án website bán xe máy mới (xe số và xe ga) xây dựng theo kiến trúc **MVC** với **Spring Boot** và áp dụng **16 Design Patterns**.
+
+## 1. Công nghệ sử dụng
+- **Java**: Ngôn ngữ mức 17 (`maven.compiler.release=17`), chạy trên JDK 22 có sẵn.
+- **Framework**: Spring Boot 3.4.3 (Spring Web MVC, Thymeleaf, Spring Data JPA, Validation).
+- **Cơ sở dữ liệu**:
+  - Profile `dev` (mặc định): H2 Database lưu file tại `data/`.
+  - Profile `mysql`: MySQL 8 (`localhost:3306/motoshop`).
+- **Build tool**: Apache Maven 3.9.9 (portable tại `.tools/maven`, local repository tại `.tools/m2-repo`).
+
+## 2. Thiết lập môi trường cô lập (không ghi vào ổ C)
+1. Mở terminal tại thư mục dự án và chạy:
+   ```bat
+   env.bat
+   ```
+   > **Lưu ý khi chuyển sang máy hoặc thư mục khác**: Mở `env.bat` và cập nhật biến `ROOT`, `JAVA_HOME` (trỏ tới JDK 22 trên máy bạn) và `MAVEN_HOME` cho phù hợp.
+2. Kiểm tra môi trường đã nạp đúng:
+   ```bat
+   java -version
+   where java
+   mvn -v
+   mvn help:evaluate -Dexpression=settings.localRepository -q -DforceStdout
+   ```
+
+## 3. Chạy kiểm thử và ứng dụng
+Sau khi đã chạy `env.bat`:
+
+- **Chạy unit/integration test**:
+  ```bat
+  mvn test
+  ```
+- **Chạy ứng dụng với profile `dev` (H2 file trong `data/`)**:
+  ```bat
+  mvn spring-boot:run
+  ```
+  Truy cập: `http://localhost:8080` (H2 Console tại `http://localhost:8080/h2-console`).
+- **Chạy ứng dụng với profile `mysql`** (tạo database `motoshop` trước và truyền biến môi trường `MYSQL_USER` / `MYSQL_PASSWORD` nếu cần):
+  ```bat
+  mvn spring-boot:run -Dspring-boot.run.profiles=mysql
+  ```
+
+## 4. Cấu trúc thư mục chính
+```text
+├── AGENTS.md                   # Quy tắc làm việc cho AI Agent
+├── env.bat                     # Kích hoạt môi trường JDK 22 + Maven cục bộ
+├── pom.xml                     # Cấu hình Maven (Java 17 release, Spring Boot 3.4.3)
+├── docs/                       # Tài liệu phân tích, thiết kế, UML, ERD
+└── src/
+    ├── main/
+    │   ├── java/com/motoshop/  # config, controller, model, repository, service, dto, exception, pattern
+    │   └── resources/          # templates, static, application*.properties, data.sql
+    └── test/java/com/motoshop/ # Unit & integration tests
+```
+
+## 5. Tiến độ thực hiện
+- [x] **Giai đoạn 0**: Khởi tạo môi trường cô lập, cấu trúc project Spring Boot, cấu hình `dev` (H2) & `mysql`, `AGENTS.md`, `.gitignore`, `README.md`, và khởi tạo Git.
+- [ ] **Giai đoạn 1–8**: Phân tích thiết kế, nền tảng, danh mục, giá & trả góp, giỏ hàng & đặt hàng, thông báo, quản trị & báo cáo, hoàn thiện.

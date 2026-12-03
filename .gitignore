@@ -1,0 +1,23 @@
+# Build & Tools
+target/
+.tools/
+data/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+Thumbs.db
+.DS_Store
+
+# Logs & Temp
+*.log
+*.tmp
+
+# Local secrets / overrides
+application-local.properties
+application-secret.properties
+*.env
