@@ -67,4 +67,5 @@ Sau khi đã chạy `env.bat`:
 - [ ] **Giai đoạn 1**: Phân tích và thiết kế chi tiết (`docs/`).
 - [x] **Giai đoạn 2**: Entity & Repository theo ERD, `data.sql` dữ liệu mẫu, layout Thymeleaf (Bootstrap 5), đăng ký/đăng nhập (BCrypt), phân quyền 4 vai trò, và Singleton `ShopConfig`.
 - [x] **Giai đoạn 3**: Danh mục xe, lọc/tìm kiếm, chi tiết, so sánh tối đa 3 xe, Admin CRUD & nhân bản xe; áp dụng **Composite**, **Factory Method**, **Prototype**, **Proxy**.
-- [ ] **Giai đoạn 4–8**: Giá & trả góp, giỏ hàng & đặt hàng, thông báo, quản trị & báo cáo, hoàn thiện.
+- [x] **Giai đoạn 4**: Trang tính giá lăn bánh (`Decorator`) và tính trả góp từng kỳ (`Strategy`) tại `/quote`.
+- [ ] **Giai đoạn 5–8**: Giỏ hàng & đặt hàng, thông báo, quản trị & báo cáo, hoàn thiện.
