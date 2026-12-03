@@ -6,44 +6,38 @@ import com.motoshop.exception.IllegalStateTransitionException;
 import com.motoshop.exception.ResourceNotFoundException;
 import com.motoshop.model.entity.Order;
 import com.motoshop.model.entity.OrderItem;
-import com.motoshop.model.entity.OrderStatusHistory;
 import com.motoshop.model.entity.User;
-import com.motoshop.model.entity.VehicleVariant;
 import com.motoshop.model.enums.OrderStatus;
+import com.motoshop.pattern.behavioral.observer.OrderStatusChangedEvent;
 import com.motoshop.pattern.behavioral.state.OrderState;
 import com.motoshop.pattern.behavioral.state.OrderStateFactory;
-import com.motoshop.pattern.structural.proxy.CachedVehicleCatalogProxy;
 import com.motoshop.repository.OrderRepository;
 import com.motoshop.repository.UserRepository;
-import com.motoshop.repository.VehicleVariantRepository;
 import com.motoshop.service.OrderService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Cai dat nghiep vu lich su don hang va huy don theo State pattern.
+ * Cai dat nghiep vu lich su don hang va chuyen trang thai qua State + Observer.
  */
 @Service
 public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
-    private final VehicleVariantRepository variantRepository;
-    private final CachedVehicleCatalogProxy catalogProxy;
+    private final ApplicationEventPublisher eventPublisher;
 
     public OrderServiceImpl(OrderRepository orderRepository,
                             UserRepository userRepository,
-                            VehicleVariantRepository variantRepository,
-                            CachedVehicleCatalogProxy catalogProxy) {
+                            ApplicationEventPublisher eventPublisher) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
-        this.variantRepository = variantRepository;
-        this.catalogProxy = catalogProxy;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -152,23 +146,33 @@ public class OrderServiceImpl implements OrderService {
         OrderState cancelledState = currentState.cancel();
         OrderStatus previous = order.getStatus();
         order.setStatus(cancelledState.getStatus());
-
-        OrderStatusHistory history = new OrderStatusHistory();
-        history.setOrder(order);
-        history.setFromStatus(previous);
-        history.setToStatus(cancelledState.getStatus());
-        history.setChangedBy(customerEmail);
-        history.setChangedAt(LocalDateTime.now());
-        order.getStatusHistories().add(history);
-
-        // Hoan tra ton kho
-        for (OrderItem item : order.getItems()) {
-            VehicleVariant variant = item.getVariant();
-            variant.setStockQty(variant.getStockQty() + item.getQuantity());
-            variantRepository.save(variant);
-        }
-
         orderRepository.save(order);
-        catalogProxy.evictAll();
+
+        // Observer listeners se tu dong ghi lich su, hoan tra ton kho va thong bao khach
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(
+                order.getId(), previous, cancelledState.getStatus(), customerEmail));
+    }
+
+    @Override
+    @Transactional
+    public void transitionOrderStatus(Long orderId, OrderStatus targetStatus, String actorEmail) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng #" + orderId));
+        OrderState currentState = OrderStateFactory.fromStatus(order.getStatus());
+        OrderState nextState = switch (targetStatus) {
+            case CONFIRMED -> currentState.confirm();
+            case DEPOSITED -> currentState.deposit();
+            case READY -> currentState.markReady();
+            case DELIVERED -> currentState.deliver();
+            case CANCELLED -> currentState.cancel();
+            case PENDING -> throw new IllegalStateTransitionException("Không thể chuyển ngược về trạng thái Chờ xác nhận.");
+        };
+
+        OrderStatus previous = order.getStatus();
+        order.setStatus(nextState.getStatus());
+        orderRepository.save(order);
+
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(
+                order.getId(), previous, nextState.getStatus(), actorEmail));
     }
 }
