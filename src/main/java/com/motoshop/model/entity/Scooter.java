@@ -26,6 +26,15 @@ public class Scooter extends Vehicle {
         return VehicleType.SCOOTER;
     }
 
+    @Override
+    public Scooter copy() {
+        Scooter clone = new Scooter();
+        copyCommonFieldsTo(clone);
+        clone.setTrunkCapacity(this.trunkCapacity);
+        clone.setSmartKey(this.smartKey);
+        return clone;
+    }
+
     public Double getTrunkCapacity() {
         return trunkCapacity;
     }

@@ -2,6 +2,7 @@ package com.motoshop.model.entity;
 
 import com.motoshop.model.enums.VehicleStatus;
 import com.motoshop.model.enums.VehicleType;
+import com.motoshop.pattern.creational.prototype.VehiclePrototype;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -14,7 +15,7 @@ import java.util.List;
 @Table(name = "vehicle")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "vehicle_type", discriminatorType = DiscriminatorType.STRING, length = 20)
-public abstract class Vehicle {
+public abstract class Vehicle implements VehiclePrototype {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -66,6 +67,32 @@ public abstract class Vehicle {
     }
 
     public abstract VehicleType getVehicleType();
+
+    @Override
+    public abstract Vehicle copy();
+
+    protected void copyCommonFieldsTo(Vehicle target) {
+        target.setId(null);
+        target.setName((this.name != null ? this.name : "") + " (bản sao)");
+        target.setBrand(this.brand);
+        target.setCategory(this.category);
+        target.setBasePrice(this.basePrice);
+        target.setEngineCc(this.engineCc);
+        target.setFuelConsumption(this.fuelConsumption);
+        target.setWeight(this.weight);
+        target.setSeatHeight(this.seatHeight);
+        target.setImageUrl(this.imageUrl);
+        target.setDescription(this.description);
+        target.setStatus(VehicleStatus.DRAFT);
+
+        List<VehicleVariant> clonedVariants = new ArrayList<>();
+        if (this.variants != null) {
+            for (VehicleVariant variant : this.variants) {
+                clonedVariants.add(variant.copyFor(target));
+            }
+        }
+        target.setVariants(clonedVariants);
+    }
 
     public Long getId() {
         return id;

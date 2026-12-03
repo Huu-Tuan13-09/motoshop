@@ -26,6 +26,15 @@ public class Motorbike extends Vehicle {
         return VehicleType.MOTORBIKE;
     }
 
+    @Override
+    public Motorbike copy() {
+        Motorbike clone = new Motorbike();
+        copyCommonFieldsTo(clone);
+        clone.setGearCount(this.gearCount);
+        clone.setClutchType(this.clutchType);
+        return clone;
+    }
+
     public Integer getGearCount() {
         return gearCount;
     }

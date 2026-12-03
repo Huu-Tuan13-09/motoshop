@@ -36,6 +36,21 @@ public class VehicleVariant {
     public VehicleVariant() {
     }
 
+    /**
+     * Tao ban sao sau cua phien ban mau sac gan voi mau xe moi.
+     */
+    public VehicleVariant copyFor(Vehicle targetVehicle) {
+        VehicleVariant copy = new VehicleVariant();
+        copy.setId(null);
+        copy.setVehicle(targetVehicle);
+        copy.setColorName(this.colorName);
+        copy.setColorHex(this.colorHex);
+        copy.setPriceAdjustment(this.priceAdjustment);
+        copy.setStockQty(this.stockQty);
+        copy.setSku((this.sku != null ? this.sku : "SKU") + "-COPY");
+        return copy;
+    }
+
     public Long getId() {
         return id;
     }
