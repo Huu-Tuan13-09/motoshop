@@ -8,11 +8,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Mau xe may moi (xe so va xe ga).
+ * Lop co so cho mau xe may moi (xe so va xe ga), dung Single Table Inheritance.
  */
 @Entity
 @Table(name = "vehicle")
-public class Vehicle {
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "vehicle_type", discriminatorType = DiscriminatorType.STRING, length = 20)
+public abstract class Vehicle {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -22,7 +24,7 @@ public class Vehicle {
     private String name;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "vehicle_type", nullable = false, length = 20)
+    @Column(name = "vehicle_type", nullable = false, insertable = false, updatable = false, length = 20)
     private VehicleType vehicleType;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -57,25 +59,13 @@ public class Vehicle {
     @Column(nullable = false, length = 20)
     private VehicleStatus status = VehicleStatus.ACTIVE;
 
-    // Thuoc tinh rieng cho xe so
-    @Column(name = "gear_count")
-    private Integer gearCount;
-
-    @Column(name = "clutch_type", length = 60)
-    private String clutchType;
-
-    // Thuoc tinh rieng cho xe ga
-    @Column(name = "trunk_capacity")
-    private Double trunkCapacity;
-
-    @Column(name = "smart_key")
-    private Boolean smartKey;
-
     @OneToMany(mappedBy = "vehicle", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<VehicleVariant> variants = new ArrayList<>();
 
-    public Vehicle() {
+    protected Vehicle() {
     }
+
+    public abstract VehicleType getVehicleType();
 
     public Long getId() {
         return id;
@@ -91,14 +81,6 @@ public class Vehicle {
 
     public void setName(String name) {
         this.name = name;
-    }
-
-    public VehicleType getVehicleType() {
-        return vehicleType;
-    }
-
-    public void setVehicleType(VehicleType vehicleType) {
-        this.vehicleType = vehicleType;
     }
 
     public Brand getBrand() {
@@ -179,38 +161,6 @@ public class Vehicle {
 
     public void setStatus(VehicleStatus status) {
         this.status = status;
-    }
-
-    public Integer getGearCount() {
-        return gearCount;
-    }
-
-    public void setGearCount(Integer gearCount) {
-        this.gearCount = gearCount;
-    }
-
-    public String getClutchType() {
-        return clutchType;
-    }
-
-    public void setClutchType(String clutchType) {
-        this.clutchType = clutchType;
-    }
-
-    public Double getTrunkCapacity() {
-        return trunkCapacity;
-    }
-
-    public void setTrunkCapacity(Double trunkCapacity) {
-        this.trunkCapacity = trunkCapacity;
-    }
-
-    public Boolean getSmartKey() {
-        return smartKey;
-    }
-
-    public void setSmartKey(Boolean smartKey) {
-        this.smartKey = smartKey;
     }
 
     public List<VehicleVariant> getVariants() {
