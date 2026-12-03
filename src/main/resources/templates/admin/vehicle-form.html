@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head(${isEdit ? 'Chỉnh sửa xe - MotoShop' : 'Thêm xe mới - MotoShop'})}"></head>
+<body>
+<nav th:replace="~{layout/fragments :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 fw-bold mb-0" th:text="${isEdit ? 'Chỉnh sửa mẫu xe #' + vehicleForm.id : 'Thêm mẫu xe mới'}">
+            Thông tin xe
+        </h1>
+        <a th:href="@{/admin/vehicles}" class="btn btn-outline-secondary btn-sm">&larr; Quay lại danh sách</a>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <form th:action="${isEdit} ? @{/admin/vehicles/{id}(id=${vehicleForm.id})} : @{/admin/vehicles}"
+                  th:object="${vehicleForm}" method="post" novalidate>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Tên mẫu xe</label>
+                        <input type="text" class="form-control" th:field="*{name}"
+                               th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Loại xe (Factory Method)</label>
+                        <select id="vehicleTypeSelect" class="form-select" th:field="*{vehicleType}"
+                                th:disabled="${isEdit}">
+                            <option th:each="vt : ${vehicleTypes}" th:value="${vt}" th:text="${vt.displayName}">Loại</option>
+                        </select>
+                        <input th:if="${isEdit}" type="hidden" th:field="*{vehicleType}">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Trạng thái</label>
+                        <select class="form-select" th:field="*{status}">
+                            <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.displayName}">Trạng thái</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Hãng sản xuất</label>
+                        <select class="form-select" th:field="*{brandId}">
+                            <option th:each="b : ${brands}" th:value="${b.id}" th:text="${b.name}">Hãng</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Dòng xe (Danh mục)</label>
+                        <select class="form-select" th:field="*{categoryId}">
+                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.displayPath}">Danh mục</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Giá niêm yết (₫)</label>
+                        <input type="number" class="form-control" th:field="*{basePrice}"
+                               th:classappend="${#fields.hasErrors('basePrice')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{basePrice}"></div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Dung tích (cc)</label>
+                        <input type="number" class="form-control" th:field="*{engineCc}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Tiêu thụ nhiên liệu</label>
+                        <input type="text" class="form-control" th:field="*{fuelConsumption}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Trọng lượng (kg)</label>
+                        <input type="number" class="form-control" th:field="*{weight}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Chiều cao yên (mm)</label>
+                        <input type="number" class="form-control" th:field="*{seatHeight}">
+                    </div>
+
+                    <!-- Thuoc tinh rieng Xe so -->
+                    <div id="motorbikeFields" class="row g-3 mt-0">
+                        <div class="col-md-4">
+                            <label class="form-label">Số cấp số (Xe số)</label>
+                            <input type="number" class="form-control" th:field="*{gearCount}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Kiểu ly hợp (Xe số)</label>
+                            <input type="text" class="form-control" th:field="*{clutchType}">
+                        </div>
+                    </div>
+
+                    <!-- Thuoc tinh rieng Xe ga -->
+                    <div id="scooterFields" class="row g-3 mt-0">
+                        <div class="col-md-4">
+                            <label class="form-label">Dung tích cốp - lít (Xe ga)</label>
+                            <input type="number" step="0.1" class="form-control" th:field="*{trunkCapacity}">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="smartKeyCheck" th:field="*{smartKey}">
+                                <label class="form-check-label" for="smartKeyCheck">Trang bị Smart Key (Xe ga)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Đường dẫn ảnh (tùy chọn)</label>
+                        <input type="text" class="form-control" th:field="*{imageUrl}" placeholder="/img/placeholder-moto.svg">
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label">Mô tả chi tiết</label>
+                        <textarea class="form-control" rows="3" th:field="*{description}"></textarea>
+                    </div>
+
+                    <!-- Phien ban mau ban dau khi tao moi -->
+                    <th:block th:if="${!isEdit}">
+                        <hr class="my-2">
+                        <h2 class="h6 fw-bold mb-0">Phiên bản màu sắc ban đầu</h2>
+                        <div class="col-md-3">
+                            <label class="form-label small">Tên màu</label>
+                            <input type="text" class="form-control form-control-sm" th:field="*{initialColorName}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Mã màu HEX</label>
+                            <input type="text" class="form-control form-control-sm" th:field="*{initialColorHex}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Chênh lệch giá</label>
+                            <input type="number" class="form-control form-control-sm" th:field="*{initialPriceAdjustment}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Tồn kho</label>
+                            <input type="number" class="form-control form-control-sm" th:field="*{initialStockQty}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">SKU (để trống tự sinh)</label>
+                            <input type="text" class="form-control form-control-sm" th:field="*{initialSku}">
+                        </div>
+                    </th:block>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${isEdit ? 'Lưu thay đổi' : 'Tạo mẫu xe mới'}">Lưu</button>
+                    <a th:href="@{/admin/vehicles}" class="btn btn-outline-secondary">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quan ly phien ban mau sac khi sua xe -->
+    <div th:if="${isEdit}" class="card border-0 shadow-sm">
+        <div class="card-header bg-white fw-bold">Phiên bản màu sắc của mẫu xe</div>
+        <div class="card-body">
+            <div class="table-responsive mb-3">
+                <table class="table table-sm align-middle">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Màu</th>
+                        <th>SKU</th>
+                        <th>Chênh lệch giá</th>
+                        <th>Tồn kho</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="vv : ${variants}">
+                        <td th:text="${vv.colorName}">Đỏ</td>
+                        <td><code th:text="${vv.sku}">SKU</code></td>
+                        <td th:text="${#numbers.formatInteger(vv.priceAdjustment, 0, 'POINT')} + ' ₫'">0 ₫</td>
+                        <td th:text="${vv.stockQty}">5</td>
+                        <td class="text-end">
+                            <form th:action="@{/admin/vehicles/{vid}/variants/{id}/delete(vid=${vehicleForm.id}, id=${vv.id})}"
+                                  method="post">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <form th:action="@{/admin/vehicles/{id}/variants(id=${vehicleForm.id})}"
+                  th:object="${variantForm}" method="post" class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Tên màu mới</label>
+                    <input type="text" class="form-control form-control-sm" th:field="*{colorName}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">Mã HEX</label>
+                    <input type="text" class="form-control form-control-sm" th:field="*{colorHex}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">Chênh lệch giá</label>
+                    <input type="number" class="form-control form-control-sm" th:field="*{priceAdjustment}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">Tồn kho</label>
+                    <input type="number" class="form-control form-control-sm" th:field="*{stockQty}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">SKU</label>
+                    <input type="text" class="form-control form-control-sm" th:field="*{sku}" required>
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-success btn-sm w-100">+ Thêm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+<script>
+    (function () {
+        const typeSelect = document.getElementById('vehicleTypeSelect');
+        const motoDiv = document.getElementById('motorbikeFields');
+        const scooterDiv = document.getElementById('scooterFields');
+        function toggleFields() {
+            const val = typeSelect.value;
+            motoDiv.style.display = (val === 'MOTORBIKE') ? 'flex' : 'none';
+            scooterDiv.style.display = (val === 'SCOOTER') ? 'flex' : 'none';
+        }
+        if (typeSelect) {
+            typeSelect.addEventListener('change', toggleFields);
+            toggleFields();
+        }
+    })();
+</script>
+</body>
+</html>

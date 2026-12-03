@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('Quản lý xe - MotoShop Admin')}"></head>
+<body>
+<nav th:replace="~{layout/fragments :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Quản lý danh sách xe</h1>
+            <p class="text-muted small mb-0">Thêm mới (Factory Method), nhân bản (Prototype), chỉnh sửa và xóa xe.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+            <a th:href="@{/admin/vehicles/new}" class="btn btn-primary btn-sm">+ Thêm xe mới</a>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Tên mẫu xe</th>
+                    <th>Loại</th>
+                    <th>Hãng</th>
+                    <th>Danh mục</th>
+                    <th>Giá niêm yết</th>
+                    <th>Trạng thái</th>
+                    <th>Tồn kho</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="v : ${vehicles}">
+                    <td th:text="${v.id}">1</td>
+                    <td class="fw-semibold" th:text="${v.name}">Wave Alpha</td>
+                    <td th:text="${v.vehicleTypeLabel}">Xe số</td>
+                    <td th:text="${v.brandName}">Honda</td>
+                    <td th:text="${v.categoryName}">Dòng xe</td>
+                    <td class="fw-semibold text-danger">
+                        <span th:text="${#numbers.formatInteger(v.basePrice, 0, 'POINT')}">0</span> ₫
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${v.status.name() == 'ACTIVE'} ? 'bg-success' : (${v.status.name() == 'DRAFT'} ? 'bg-warning text-dark' : 'bg-secondary')"
+                              th:text="${v.statusLabel}">Đang bán</span>
+                    </td>
+                    <td>
+                        <span th:text="${v.totalStock}">0</span> (<span th:text="${v.variantCount}">0</span> màu)
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <a th:href="@{/admin/vehicles/{id}/edit(id=${v.id})}"
+                               class="btn btn-outline-primary btn-sm">Sửa</a>
+                            <form th:action="@{/admin/vehicles/{id}/clone(id=${v.id})}" method="post">
+                                <button type="submit" class="btn btn-outline-info btn-sm">Tạo bản sao</button>
+                            </form>
+                            <form th:action="@{/admin/vehicles/{id}/delete(id=${v.id})}" method="post"
+                                  onsubmit="return confirm('Bạn chắc chắn muốn xóa mẫu xe này?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+</body>
+</html>

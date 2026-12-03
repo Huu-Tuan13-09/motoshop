@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head(${vehicle.name + ' - MotoShop'})}"></head>
+<body>
+<nav th:replace="~{layout/fragments :: navbar}"></nav>
+
+<main class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a th:href="@{/}">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/vehicles}">Danh mục xe</a></li>
+            <li class="breadcrumb-item active" th:text="${vehicle.name}">Chi tiết</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm p-3 bg-white text-center">
+                <img th:src="@{${vehicle.imageUrl}}" th:alt="${vehicle.name}"
+                     class="img-fluid" style="max-height: 320px; object-fit: contain;">
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex gap-2 mb-2">
+                        <span class="badge bg-secondary" th:text="${vehicle.brandName}">Hãng</span>
+                        <span class="badge bg-info text-dark" th:text="${vehicle.vehicleTypeLabel}">Loại xe</span>
+                        <span class="badge bg-light text-dark border" th:text="${vehicle.categoryName}">Dòng xe</span>
+                    </div>
+                    <h1 class="h3 fw-bold mb-2" th:text="${vehicle.name}">Tên xe</h1>
+                    <div class="fs-3 fw-bold text-danger mb-3">
+                        <span th:text="${#numbers.formatInteger(vehicle.basePrice, 0, 'POINT')}">0</span> ₫
+                    </div>
+                    <p class="text-muted mb-3" th:text="${vehicle.description}">Mô tả xe</p>
+
+                    <div class="mb-3">
+                        <span class="small text-muted">Tổng tồn kho:</span>
+                        <strong class="ms-1" th:text="${vehicle.totalStock()}">0</strong> xe
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <form th:action="@{/compare/add/{id}(id=${vehicle.id})}" method="post">
+                            <button type="submit" class="btn btn-outline-primary">+ Thêm vào so sánh</button>
+                        </form>
+                        <button type="button" class="btn btn-outline-secondary" disabled
+                                title="Sẽ kích hoạt ở Giai đoạn 4">Tính giá lăn bánh &amp; Trả góp (GĐ4)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">Thông số kỹ thuật</div>
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0 small">
+                        <tbody>
+                        <tr>
+                            <th>Loại xe</th>
+                            <td th:text="${vehicle.vehicleTypeLabel}">Xe số</td>
+                        </tr>
+                        <tr>
+                            <th>Dung tích xi-lanh</th>
+                            <td th:text="${vehicle.engineCc + ' cc'}">110 cc</td>
+                        </tr>
+                        <tr>
+                            <th>Mức tiêu thụ nhiên liệu</th>
+                            <td th:text="${vehicle.fuelConsumption} ?: 'Đang cập nhật'">1.7 L/100km</td>
+                        </tr>
+                        <tr>
+                            <th>Trọng lượng</th>
+                            <td th:text="${vehicle.weight != null ? vehicle.weight + ' kg' : 'Đang cập nhật'}">97 kg</td>
+                        </tr>
+                        <tr>
+                            <th>Chiều cao yên</th>
+                            <td th:text="${vehicle.seatHeight != null ? vehicle.seatHeight + ' mm' : 'Đang cập nhật'}">769 mm</td>
+                        </tr>
+                        <tr th:if="${vehicle.gearCount != null}">
+                            <th>Số cấp số</th>
+                            <td th:text="${vehicle.gearCount + ' cấp'}">4 cấp</td>
+                        </tr>
+                        <tr th:if="${vehicle.clutchType != null}">
+                            <th>Kiểu ly hợp</th>
+                            <td th:text="${vehicle.clutchType}">Ly hợp tự động</td>
+                        </tr>
+                        <tr th:if="${vehicle.trunkCapacity != null}">
+                            <th>Dung tích cốp</th>
+                            <td th:text="${vehicle.trunkCapacity + ' lít'}">18 lít</td>
+                        </tr>
+                        <tr th:if="${vehicle.smartKey != null}">
+                            <th>Khóa thông minh Smart Key</th>
+                            <td th:text="${vehicle.smartKey ? 'Có' : 'Không'}">Có</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-bold">Phiên bản màu sắc &amp; Tồn kho</div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 small">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Màu sắc</th>
+                            <th>SKU</th>
+                            <th>Giá bán</th>
+                            <th>Tồn kho</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="variant : ${vehicle.variants}">
+                            <td>
+                                <span class="d-inline-block rounded-circle border me-1 align-middle"
+                                      th:style="'width:14px;height:14px;background-color:' + (${variant.colorHex} ?: '#ccc')"></span>
+                                <span th:text="${variant.colorName}">Đỏ</span>
+                            </td>
+                            <td><code th:text="${variant.sku}">SKU</code></td>
+                            <td class="fw-semibold text-danger">
+                                <span th:text="${#numbers.formatInteger(variant.effectivePrice, 0, 'POINT')}">0</span> ₫
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${variant.stockQty > 0} ? 'bg-success' : 'bg-danger'"
+                                      th:text="${variant.stockQty > 0 ? variant.stockQty + ' xe' : 'Hết hàng'}">5 xe</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(vehicle.variants)}">
+                            <td colspan="4" class="text-center text-muted py-3">Chưa có phiên bản màu sắc.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<th:block th:replace="~{layout/fragments :: scripts}"></th:block>
+</body>
+</html>

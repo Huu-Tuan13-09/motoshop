@@ -29,7 +29,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Tai nguyen tinh va cac trang cong khai cho Guest
                 .requestMatchers(
-                        "/", "/vehicles/**", "/compare", "/quote",
+                        "/", "/vehicles/**", "/compare/**", "/quote",
                         "/login", "/register", "/403", "/error",
                         "/css/**", "/js/**", "/img/**", "/webjars/**",
                         "/h2-console/**"

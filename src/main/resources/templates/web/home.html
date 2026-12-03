@@ -14,8 +14,9 @@
                     Hệ thống bán lẻ xe số và xe tay ga mới với báo giá lăn bánh minh bạch, hỗ trợ trả góp và đặt hàng trực tuyến.
                 </p>
                 <div class="d-flex flex-wrap gap-2">
-                    <a sec:authorize="isAnonymous()" th:href="@{/register}" class="btn btn-primary">Tạo tài khoản khách hàng</a>
-                    <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-outline-light">Đăng nhập</a>
+                    <a th:href="@{/vehicles}" class="btn btn-primary">Khám phá danh mục xe</a>
+                    <a th:href="@{/compare}" class="btn btn-outline-light">So sánh xe</a>
+                    <a sec:authorize="isAnonymous()" th:href="@{/register}" class="btn btn-outline-light">Tạo tài khoản</a>
                     <a sec:authorize="hasAnyRole('STAFF', 'ADMIN')" th:href="@{/admin}" class="btn btn-warning">Vào trang quản trị</a>
                 </div>
             </div>
@@ -52,24 +53,29 @@
     <section>
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 fw-bold mb-0">Một số mẫu xe nổi bật</h2>
-            <span class="text-muted small">Dữ liệu mẫu từ data.sql</span>
+            <a th:href="@{/vehicles}" class="btn btn-outline-primary btn-sm">Xem tất cả xe &rarr;</a>
         </div>
 
         <div class="row g-3" th:if="${!#lists.isEmpty(summary.featuredVehicles)}">
             <div class="col-sm-6 col-lg-4" th:each="vehicle : ${summary.featuredVehicles}">
                 <div class="card h-100 shadow-sm border-0">
-                    <img th:src="@{${vehicle.imageUrl}}" class="card-img-top bg-light p-2"
-                         th:alt="${vehicle.name}" style="height: 190px; object-fit: contain;">
-                    <div class="card-body">
+                    <a th:href="@{/vehicles/{id}(id=${vehicle.id})}">
+                        <img th:src="@{${vehicle.imageUrl}}" class="card-img-top bg-light p-2"
+                             th:alt="${vehicle.name}" style="height: 190px; object-fit: contain;">
+                    </a>
+                    <div class="card-body d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="badge bg-secondary" th:text="${vehicle.brandName}">Hãng</span>
                             <span class="badge bg-light text-dark border" th:text="${vehicle.vehicleTypeLabel}">Loại</span>
                         </div>
-                        <h3 class="h6 fw-bold mb-1" th:text="${vehicle.name}">Tên xe</h3>
+                        <h3 class="h6 fw-bold mb-1">
+                            <a th:href="@{/vehicles/{id}(id=${vehicle.id})}" class="text-decoration-none text-dark"
+                               th:text="${vehicle.name}">Tên xe</a>
+                        </h3>
                         <p class="text-muted small mb-2">
                             Dung tích: <span th:text="${vehicle.engineCc}">110</span> cc
                         </p>
-                        <div class="fw-bold text-danger fs-5">
+                        <div class="fw-bold text-danger fs-5 mt-auto">
                             <span th:text="${#numbers.formatInteger(vehicle.basePrice, 0, 'POINT')}">0</span> ₫
                         </div>
                     </div>
