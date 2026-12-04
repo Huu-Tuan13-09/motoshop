@@ -32,6 +32,15 @@ public class Notification {
     @Column(name = "sent_at", nullable = false)
     private LocalDateTime sentAt = LocalDateTime.now();
 
+    @Column(name = "is_read", nullable = false)
+    private boolean read = false;
+
+    @Column(name = "delivery_status", length = 30)
+    private String deliveryStatus;
+
+    @Column(name = "provider_message_id", length = 120)
+    private String providerMessageId;
+
     public Notification() {
     }
 
@@ -81,5 +90,29 @@ public class Notification {
 
     public void setSentAt(LocalDateTime sentAt) {
         this.sentAt = sentAt;
+    }
+
+    public boolean isRead() {
+        return read;
+    }
+
+    public void setRead(boolean read) {
+        this.read = read;
+    }
+
+    public String getDeliveryStatus() {
+        return deliveryStatus;
+    }
+
+    public void setDeliveryStatus(String deliveryStatus) {
+        this.deliveryStatus = deliveryStatus;
+    }
+
+    public String getProviderMessageId() {
+        return providerMessageId;
+    }
+
+    public void setProviderMessageId(String providerMessageId) {
+        this.providerMessageId = providerMessageId;
     }
 }

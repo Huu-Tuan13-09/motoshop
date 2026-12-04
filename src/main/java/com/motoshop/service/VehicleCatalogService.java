@@ -1,6 +1,7 @@
 package com.motoshop.service;
 
 import com.motoshop.dto.BrandOptionDto;
+import com.motoshop.dto.CursorPageDto;
 import com.motoshop.dto.PageResultDto;
 import com.motoshop.dto.VehicleDetailDto;
 import com.motoshop.dto.VehicleFilterDto;
@@ -15,6 +16,8 @@ import java.util.List;
 public interface VehicleCatalogService {
 
     PageResultDto<VehicleSummaryDto> searchVehicles(VehicleFilterDto filter, int page, int size);
+
+    CursorPageDto<VehicleSummaryDto> searchVehiclesCursor(VehicleFilterDto filter, Long cursor, int limit);
 
     VehicleDetailDto getVehicleDetail(Long id);
 

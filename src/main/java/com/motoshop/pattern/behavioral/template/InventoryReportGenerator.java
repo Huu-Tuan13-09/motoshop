@@ -27,7 +27,7 @@ public class InventoryReportGenerator extends AbstractReportGenerator<VehicleVar
 
     @Override
     protected List<VehicleVariant> fetchData() {
-        return variantRepository.findAll(Sort.by(Sort.Direction.ASC, "stockQty", "id"));
+        return variantRepository.findAllWithVehicleForReport();
     }
 
     @Override

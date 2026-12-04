@@ -33,6 +33,10 @@ public class VehicleVariant {
     @Column(nullable = false, unique = true, length = 60)
     private String sku;
 
+    @Version
+    @Column(nullable = false)
+    private Long version = 0L;
+
     public VehicleVariant() {
     }
 
@@ -105,5 +109,13 @@ public class VehicleVariant {
 
     public void setSku(String sku) {
         this.sku = sku;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }

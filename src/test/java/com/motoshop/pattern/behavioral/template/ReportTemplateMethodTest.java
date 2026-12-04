@@ -104,7 +104,7 @@ class ReportTemplateMethodTest {
         cancelled.setTotalPrice(new BigDecimal("20000000"));
         cancelled.setCreatedAt(LocalDateTime.of(2026, 12, 2, 11, 0));
 
-        when(orderRepository.findAll(any(Sort.class))).thenReturn(List.of(confirmed, cancelled));
+        when(orderRepository.findAllWithUserForReport()).thenReturn(List.of(confirmed, cancelled));
 
         RevenueReportGenerator generator = new RevenueReportGenerator(orderRepository);
         ReportResult result = generator.generate();
@@ -137,7 +137,7 @@ class ReportTemplateMethodTest {
         v2.setPriceAdjustment(new BigDecimal("500000"));
         v2.setStockQty(4);
 
-        when(variantRepository.findAll(any(Sort.class))).thenReturn(List.of(v1, v2));
+        when(variantRepository.findAllWithVehicleForReport()).thenReturn(List.of(v1, v2));
 
         InventoryReportGenerator generator = new InventoryReportGenerator(variantRepository);
         ReportResult result = generator.generate();
@@ -195,7 +195,7 @@ class ReportTemplateMethodTest {
         item3.setQuantity(10);
         item3.setUnitPrice(new BigDecimal("100000000"));
 
-        when(orderItemRepository.findAll()).thenReturn(List.of(item1, item2, item3));
+        when(orderItemRepository.findAllWithDetailsForReport()).thenReturn(List.of(item1, item2, item3));
 
         TopSellingReportGenerator generator = new TopSellingReportGenerator(orderItemRepository);
         ReportResult result = generator.generate();

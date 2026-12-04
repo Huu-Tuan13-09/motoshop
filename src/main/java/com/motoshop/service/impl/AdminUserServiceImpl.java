@@ -1,11 +1,13 @@
 package com.motoshop.service.impl;
 
 import com.motoshop.dto.AdminUserRowDto;
+import com.motoshop.dto.CursorPageDto;
 import com.motoshop.exception.ResourceNotFoundException;
 import com.motoshop.model.entity.User;
 import com.motoshop.model.enums.Role;
 import com.motoshop.repository.UserRepository;
 import com.motoshop.service.AdminUserService;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * Cai dat quan tri nguoi dung va phan quyen tai khoan (chi Admin).
+ * Cai dat quan tri nguoi dung va phan quyen tai khoan (ho tro Cursor Pagination).
  */
 @Service
 public class AdminUserServiceImpl implements AdminUserService {
@@ -29,16 +31,20 @@ public class AdminUserServiceImpl implements AdminUserService {
     public List<AdminUserRowDto> listAllUsers() {
         return userRepository.findAll(Sort.by(Sort.Direction.ASC, "id"))
                 .stream()
-                .map(u -> new AdminUserRowDto(
-                        u.getId(),
-                        u.getEmail(),
-                        u.getFullName(),
-                        u.getPhone(),
-                        u.getRole(),
-                        formatRole(u.getRole()),
-                        u.isEnabled()
-                ))
+                .map(this::toRowDto)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CursorPageDto<AdminUserRowDto> listUsersCursor(Long cursor, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 50));
+        List<AdminUserRowDto> fetched = userRepository
+                .findCursorAsc(cursor, PageRequest.of(0, safeLimit + 1))
+                .stream()
+                .map(this::toRowDto)
+                .toList();
+        return CursorPageDto.of(fetched, safeLimit, AdminUserRowDto::id);
     }
 
     @Override
@@ -61,6 +67,18 @@ public class AdminUserServiceImpl implements AdminUserService {
         }
         target.setEnabled(!target.isEnabled());
         userRepository.save(target);
+    }
+
+    private AdminUserRowDto toRowDto(User u) {
+        return new AdminUserRowDto(
+                u.getId(),
+                u.getEmail(),
+                u.getFullName(),
+                u.getPhone(),
+                u.getRole(),
+                formatRole(u.getRole()),
+                u.isEnabled()
+        );
     }
 
     private User findOrThrow(Long id) {

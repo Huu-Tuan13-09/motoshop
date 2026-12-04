@@ -29,7 +29,7 @@ public class TopSellingReportGenerator extends AbstractReportGenerator<OrderItem
 
     @Override
     protected List<OrderItem> fetchData() {
-        return orderItemRepository.findAll();
+        return orderItemRepository.findAllWithDetailsForReport();
     }
 
     @Override

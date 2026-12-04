@@ -165,5 +165,16 @@ class AdminCommandTest {
 
         when(actionLogRepository.findById(100L)).thenReturn(Optional.of(undoneLog));
         assertThrows(IllegalStateTransitionException.class, () -> invoker.undoById(100L));
+
+        // Kiem tra LIFO: khong cho phep hoan tac lenh cu khi co lenh moi hon chua hoan tac
+        AdminActionLog older = new AdminActionLog();
+        older.setId(90L);
+        older.setUndone(false);
+        AdminActionLog newer = new AdminActionLog();
+        newer.setId(101L);
+        newer.setUndone(false);
+        when(actionLogRepository.findById(90L)).thenReturn(Optional.of(older));
+        when(actionLogRepository.findFirstByUndoneFalseOrderByExecutedAtDescIdDesc()).thenReturn(Optional.of(newer));
+        assertThrows(IllegalStateTransitionException.class, () -> invoker.undoById(90L));
     }
 }

@@ -11,6 +11,11 @@ public record NotificationDto(
         NotificationChannel channel,
         String title,
         String content,
-        LocalDateTime sentAt
+        LocalDateTime sentAt,
+        boolean read,
+        String deliveryStatus
 ) {
+    public NotificationDto(Long id, NotificationChannel channel, String title, String content, LocalDateTime sentAt) {
+        this(id, channel, title, content, sentAt, false, "DELIVERED");
+    }
 }

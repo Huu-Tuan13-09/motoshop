@@ -1,5 +1,7 @@
 package com.motoshop.pattern.structural.composite;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.util.List;
 
 /**
@@ -8,16 +10,12 @@ import java.util.List;
  * <p><b>Vấn đề giải quyết:</b> Cây danh mục xe máy của MotoShop có nhiều cấp
  * (Tất cả xe → Loại xe [Xe số/Xe ga] → Hãng → Dòng xe). Cần xử lý đồng nhất giữa
  * nút nhánh (nhóm danh mục) và nút lá (dòng xe cụ thể) để dựng menu và đếm tổng số xe đệ quy.</p>
- *
- * <p><b>Vai trò các lớp:</b></p>
- * <ul>
- *   <li>{@code CategoryComponent}: Component chung định nghĩa các thao tác
- *   {@link #getName()}, {@link #getProductCount()}, {@link #render()} cho cả nhánh và lá.</li>
- *   <li>{@link CategoryGroup}: Composite đại diện nút nhánh, chứa danh sách {@code CategoryComponent} con
- *   và cộng dồn đệ quy số lượng xe.</li>
- *   <li>{@link CategoryLeaf}: Leaf đại diện nút lá (dòng xe), lưu số lượng xe trực tiếp.</li>
- * </ul>
  */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "nodeType")
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = CategoryGroup.class, name = "GROUP"),
+        @JsonSubTypes.Type(value = CategoryLeaf.class, name = "LEAF")
+})
 public interface CategoryComponent {
 
     Long getId();

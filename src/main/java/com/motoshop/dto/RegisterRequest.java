@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Du lieu form dang ky tai khoan khach hang.
+ * Du lieu dang ky tai khoan khach hang voi chinh sach mat khau manh.
  */
 public class RegisterRequest {
 
@@ -24,7 +24,11 @@ public class RegisterRequest {
     private String phone;
 
     @NotBlank(message = "Vui lòng nhập mật khẩu")
-    @Size(min = 6, max = 100, message = "Mật khẩu phải có ít nhất 6 ký tự")
+    @Size(min = 8, max = 100, message = "Mật khẩu phải có ít nhất 8 ký tự")
+    @Pattern(
+            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).+$",
+            message = "Mật khẩu phải gồm ít nhất 1 chữ hoa, 1 chữ thường và 1 chữ số"
+    )
     private String password;
 
     @NotBlank(message = "Vui lòng xác nhận mật khẩu")

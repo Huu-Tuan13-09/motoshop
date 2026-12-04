@@ -5,7 +5,7 @@ import com.motoshop.model.entity.Promotion;
 import java.time.LocalDate;
 
 /**
- * Mat xich 3: Kiem tra tinh hop le cua ma khuyen mai (neu nguoi dung co nhap).
+ * Mat xich 3: Kiem tra tinh hop le va luot su dung con lai cua ma khuyen mai.
  */
 public class PromotionValidator extends OrderValidationHandler {
 
@@ -23,6 +23,9 @@ public class PromotionValidator extends OrderValidationHandler {
         if ((promotion.getValidFrom() != null && ref.isBefore(promotion.getValidFrom()))
                 || (promotion.getValidTo() != null && ref.isAfter(promotion.getValidTo()))) {
             throw new OrderValidationException("Mã khuyến mãi '" + code.trim() + "' đã hết hạn hoặc chưa tới thời gian áp dụng.");
+        }
+        if (promotion.getMaxUses() != null && promotion.getUsedCount() >= promotion.getMaxUses()) {
+            throw new OrderValidationException("Mã khuyến mãi '" + code.trim() + "' đã hết lượt sử dụng.");
         }
     }
 }

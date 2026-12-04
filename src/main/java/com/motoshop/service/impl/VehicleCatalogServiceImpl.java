@@ -1,6 +1,7 @@
 package com.motoshop.service.impl;
 
 import com.motoshop.dto.BrandOptionDto;
+import com.motoshop.dto.CursorPageDto;
 import com.motoshop.dto.PageResultDto;
 import com.motoshop.dto.VehicleDetailDto;
 import com.motoshop.dto.VehicleFilterDto;
@@ -89,8 +90,31 @@ public class VehicleCatalogServiceImpl implements VehicleCatalogService {
     }
 
     @Override
+    public CursorPageDto<VehicleSummaryDto> searchVehiclesCursor(VehicleFilterDto filter, Long cursor, int limit) {
+        VehicleFilterDto normalized = (filter == null ? VehicleFilterDto.empty() : filter).normalized();
+        int safeLimit = Math.max(1, Math.min(limit, 48));
+
+        Set<Long> categoryIds = resolveDescendantCategoryIds(normalized.categoryId());
+        Specification<Vehicle> spec = buildSpecification(normalized, categoryIds);
+        if (cursor != null) {
+            spec = spec.and((root, query, cb) -> cb.greaterThan(root.get("id"), cursor));
+        }
+
+        List<VehicleSummaryDto> fetchedPlusOne = vehicleRepository.findAll(
+                        spec,
+                        PageRequest.of(0, safeLimit + 1, Sort.by(Sort.Direction.ASC, "id"))
+                )
+                .getContent()
+                .stream()
+                .map(this::toSummaryDto)
+                .toList();
+
+        return CursorPageDto.of(fetchedPlusOne, safeLimit, VehicleSummaryDto::id);
+    }
+
+    @Override
     public VehicleDetailDto getVehicleDetail(Long id) {
-        Vehicle vehicle = vehicleRepository.findById(id)
+        Vehicle vehicle = vehicleRepository.findWithDetailsById(id)
                 .filter(v -> v.getStatus() == VehicleStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy mẫu xe có mã #" + id));
         return toDetailDto(vehicle);
@@ -103,7 +127,7 @@ public class VehicleCatalogServiceImpl implements VehicleCatalogService {
         }
         List<VehicleDetailDto> list = new ArrayList<>();
         for (Long id : ids) {
-            vehicleRepository.findById(id)
+            vehicleRepository.findWithDetailsById(id)
                     .filter(v -> v.getStatus() == VehicleStatus.ACTIVE)
                     .map(this::toDetailDto)
                     .ifPresent(list::add);

@@ -6,7 +6,8 @@ package com.motoshop.model.enums;
 public enum VehicleStatus {
     DRAFT("Nháp"),
     ACTIVE("Đang bán"),
-    HIDDEN("Đã ẩn");
+    HIDDEN("Đã ẩn"),
+    DISCONTINUED("Ngừng kinh doanh");
 
     private final String displayName;
 

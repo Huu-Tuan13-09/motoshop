@@ -35,6 +35,12 @@ public class Promotion {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(name = "max_uses")
+    private Integer maxUses;
+
+    @Column(name = "used_count", nullable = false)
+    private int usedCount = 0;
+
     public Promotion() {
     }
 
@@ -92,5 +98,21 @@ public class Promotion {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public Integer getMaxUses() {
+        return maxUses;
+    }
+
+    public void setMaxUses(Integer maxUses) {
+        this.maxUses = maxUses;
+    }
+
+    public int getUsedCount() {
+        return usedCount;
+    }
+
+    public void setUsedCount(int usedCount) {
+        this.usedCount = usedCount;
     }
 }

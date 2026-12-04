@@ -99,6 +99,25 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
+    public List<CartItemDto> refreshCart(List<CartItemDto> currentCart) {
+        if (currentCart == null || currentCart.isEmpty()) {
+            return List.of();
+        }
+        List<CartItemDto> refreshed = new ArrayList<>();
+        for (CartItemDto item : currentCart) {
+            variantRepository.findById(item.variantId())
+                    .filter(v -> v.getVehicle() != null && v.getVehicle().getStatus() == VehicleStatus.ACTIVE)
+                    .ifPresent(variant -> {
+                        int stock = variant.getStockQty() != null ? variant.getStockQty() : 0;
+                        if (stock > 0) {
+                            refreshed.add(toCartItemDto(variant, Math.min(item.quantity(), stock)));
+                        }
+                    });
+        }
+        return List.copyOf(refreshed);
+    }
+
+    @Override
     public BigDecimal calculateSubtotal(List<CartItemDto> cart) {
         if (cart == null || cart.isEmpty()) {
             return BigDecimal.ZERO;

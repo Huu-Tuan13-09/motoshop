@@ -3,9 +3,12 @@ package com.motoshop.service.impl;
 import com.motoshop.dto.AdminVehicleRowDto;
 import com.motoshop.dto.BrandOptionDto;
 import com.motoshop.dto.CategoryOptionDto;
+import com.motoshop.dto.CursorPageDto;
 import com.motoshop.dto.VariantForm;
 import com.motoshop.dto.VehicleForm;
 import com.motoshop.dto.VehicleVariantDto;
+import org.springframework.data.domain.PageRequest;
+import java.time.LocalDateTime;
 import com.motoshop.exception.ResourceNotFoundException;
 import com.motoshop.model.entity.Brand;
 import com.motoshop.model.entity.Category;
@@ -60,20 +63,42 @@ public class AdminVehicleServiceImpl implements AdminVehicleService {
     public List<AdminVehicleRowDto> listAllVehicles() {
         return vehicleRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))
                 .stream()
-                .map(v -> new AdminVehicleRowDto(
-                        v.getId(),
-                        v.getName(),
-                        v.getVehicleType(),
-                        v.getVehicleType().getDisplayName(),
-                        v.getBrand().getName(),
-                        v.getCategory().getName(),
-                        v.getBasePrice(),
-                        v.getStatus(),
-                        v.getStatus().getDisplayName(),
-                        v.getVariants().size(),
-                        v.getVariants().stream().mapToInt(vv -> vv.getStockQty() != null ? vv.getStockQty() : 0).sum()
-                ))
+                .map(this::toRowDto)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CursorPageDto<AdminVehicleRowDto> listVehiclesCursor(Long cursor, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 50));
+        List<Long> idsPlusOne = vehicleRepository.findAdminCursorIds(cursor, PageRequest.of(0, safeLimit + 1));
+        if (idsPlusOne.isEmpty()) {
+            return new CursorPageDto<>(List.of(), null, false, safeLimit);
+        }
+        boolean hasNext = idsPlusOne.size() > safeLimit;
+        List<Long> pageIds = hasNext ? idsPlusOne.subList(0, safeLimit) : idsPlusOne;
+        List<AdminVehicleRowDto> items = vehicleRepository.findAllByIdInOrderByIdDesc(pageIds)
+                .stream()
+                .map(this::toRowDto)
+                .toList();
+        Long nextCursor = (hasNext && !items.isEmpty()) ? items.get(items.size() - 1).id() : null;
+        return new CursorPageDto<>(items, nextCursor, hasNext, safeLimit);
+    }
+
+    private AdminVehicleRowDto toRowDto(Vehicle v) {
+        return new AdminVehicleRowDto(
+                v.getId(),
+                v.getName(),
+                v.getVehicleType(),
+                v.getVehicleType().getDisplayName(),
+                v.getBrand().getName(),
+                v.getCategory().getName(),
+                v.getBasePrice(),
+                v.getStatus(),
+                v.getStatus().getDisplayName(),
+                v.getVariants().size(),
+                v.getVariants().stream().mapToInt(vv -> vv.getStockQty() != null ? vv.getStockQty() : 0).sum()
+        );
     }
 
     @Override
@@ -191,7 +216,10 @@ public class AdminVehicleServiceImpl implements AdminVehicleService {
     @Transactional
     public void deleteVehicle(Long id) {
         Vehicle vehicle = findVehicleOrThrow(id);
-        vehicleRepository.delete(vehicle);
+        vehicle.setDeleted(true);
+        vehicle.setDeletedAt(LocalDateTime.now());
+        vehicle.setStatus(VehicleStatus.DISCONTINUED);
+        vehicleRepository.save(vehicle);
         catalogProxy.evictAll();
     }
 
