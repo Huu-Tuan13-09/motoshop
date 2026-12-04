@@ -4,17 +4,20 @@ import com.motoshop.model.enums.VehicleStatus;
 import com.motoshop.model.enums.VehicleType;
 import com.motoshop.pattern.creational.prototype.VehiclePrototype;
 import jakarta.persistence.*;
+import org.hibernate.annotations.SQLRestriction;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Lop co so cho mau xe may moi (xe so va xe ga), dung Single Table Inheritance.
+ * Lop co so cho mau xe may moi (xe so va xe ga), dung Single Table Inheritance va soft-delete.
  */
 @Entity
 @Table(name = "vehicle")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "vehicle_type", discriminatorType = DiscriminatorType.STRING, length = 20)
+@SQLRestriction("deleted = false")
 public abstract class Vehicle implements VehiclePrototype {
 
     @Id
@@ -59,6 +62,12 @@ public abstract class Vehicle implements VehiclePrototype {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private VehicleStatus status = VehicleStatus.ACTIVE;
+
+    @Column(nullable = false)
+    private boolean deleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     @OneToMany(mappedBy = "vehicle", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<VehicleVariant> variants = new ArrayList<>();
@@ -196,5 +205,21 @@ public abstract class Vehicle implements VehiclePrototype {
 
     public void setVariants(List<VehicleVariant> variants) {
         this.variants = variants;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        this.deleted = deleted;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(LocalDateTime deletedAt) {
+        this.deletedAt = deletedAt;
     }
 }

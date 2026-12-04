@@ -1,9 +1,9 @@
 package com.motoshop.service.impl;
 
 import com.motoshop.dto.AdminOrderRowDto;
+import com.motoshop.dto.CursorPageDto;
 import com.motoshop.dto.OrderDetailDto;
 import com.motoshop.dto.OrderSummaryDto;
-import org.springframework.data.domain.Sort;
 import com.motoshop.exception.IllegalStateTransitionException;
 import com.motoshop.exception.ResourceNotFoundException;
 import com.motoshop.model.entity.Order;
@@ -17,15 +17,18 @@ import com.motoshop.repository.OrderRepository;
 import com.motoshop.repository.UserRepository;
 import com.motoshop.service.OrderService;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
- * Cai dat nghiep vu lich su don hang va chuyen trang thai qua State + Observer.
+ * Cai dat nghiep vu lich su don hang, Cursor Pagination + @EntityGraph va State + Observer.
  */
 @Service
 public class OrderServiceImpl implements OrderService {
@@ -49,24 +52,28 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản."));
         return orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
                 .stream()
-                .map(o -> {
-                    int totalVehicles = o.getItems().stream().mapToInt(OrderItem::getQuantity).sum();
-                    String firstVehicle = o.getItems().isEmpty()
-                            ? "Đơn hàng"
-                            : o.getItems().get(0).getVariant().getVehicle().getName();
-                    return new OrderSummaryDto(
-                            o.getId(),
-                            o.getStatus(),
-                            o.getStatus().getDisplayName(),
-                            o.getTotalPrice(),
-                            o.getDepositAmount(),
-                            o.getPaymentMethod().getDisplayName(),
-                            o.getCreatedAt(),
-                            totalVehicles,
-                            firstVehicle
-                    );
-                })
+                .map(this::toSummaryDto)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CursorPageDto<OrderSummaryDto> getOrdersForUserCursor(String email, Long cursor, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 50));
+        User user = userRepository.findByEmail(email.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản."));
+        List<Long> idsPlusOne = orderRepository.findUserCursorIds(user.getId(), cursor, PageRequest.of(0, safeLimit + 1));
+        if (idsPlusOne.isEmpty()) {
+            return new CursorPageDto<>(List.of(), null, false, safeLimit);
+        }
+        boolean hasNext = idsPlusOne.size() > safeLimit;
+        List<Long> pageIds = hasNext ? idsPlusOne.subList(0, safeLimit) : idsPlusOne;
+        List<OrderSummaryDto> items = orderRepository.findAllByIdInOrderByIdDesc(pageIds)
+                .stream()
+                .map(this::toSummaryDto)
+                .toList();
+        Long nextCursor = (hasNext && !items.isEmpty()) ? items.get(items.size() - 1).id() : null;
+        return new CursorPageDto<>(items, nextCursor, hasNext, safeLimit);
     }
 
     @Override
@@ -77,35 +84,73 @@ public class OrderServiceImpl implements OrderService {
                 : orderRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
 
         return orders.stream()
-                .map(o -> {
-                    int totalVehicles = o.getItems().stream().mapToInt(OrderItem::getQuantity).sum();
-                    String firstVehicle = o.getItems().isEmpty()
-                            ? "Đơn hàng"
-                            : o.getItems().get(0).getVariant().getVehicle().getName();
-                    OrderState state = OrderStateFactory.fromStatus(o.getStatus());
-                    return new AdminOrderRowDto(
-                            o.getId(),
-                            o.getUser().getFullName(),
-                            o.getUser().getEmail(),
-                            o.getStatus(),
-                            o.getStatus().getDisplayName(),
-                            o.getTotalPrice(),
-                            o.getDepositAmount(),
-                            o.getPaymentMethod().getDisplayName(),
-                            o.getCreatedAt(),
-                            totalVehicles,
-                            firstVehicle,
-                            canPerform(state::confirm),
-                            canPerform(state::deposit),
-                            canPerform(state::markReady),
-                            canPerform(state::deliver),
-                            canPerform(state::cancel)
-                    );
-                })
+                .map(this::toAdminRowDto)
                 .toList();
     }
 
-    private boolean canPerform(java.util.function.Supplier<OrderState> transition) {
+    @Override
+    @Transactional(readOnly = true)
+    public CursorPageDto<AdminOrderRowDto> listOrdersForStaffCursor(OrderStatus statusFilter, Long cursor, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 50));
+        List<Long> idsPlusOne = orderRepository.findAdminCursorIds(statusFilter, cursor, PageRequest.of(0, safeLimit + 1));
+        if (idsPlusOne.isEmpty()) {
+            return new CursorPageDto<>(List.of(), null, false, safeLimit);
+        }
+        boolean hasNext = idsPlusOne.size() > safeLimit;
+        List<Long> pageIds = hasNext ? idsPlusOne.subList(0, safeLimit) : idsPlusOne;
+        List<AdminOrderRowDto> items = orderRepository.findAllByIdInOrderByIdDesc(pageIds)
+                .stream()
+                .map(this::toAdminRowDto)
+                .toList();
+        Long nextCursor = (hasNext && !items.isEmpty()) ? items.get(items.size() - 1).id() : null;
+        return new CursorPageDto<>(items, nextCursor, hasNext, safeLimit);
+    }
+
+    private OrderSummaryDto toSummaryDto(Order o) {
+        int totalVehicles = o.getItems().stream().mapToInt(OrderItem::getQuantity).sum();
+        String firstVehicle = o.getItems().isEmpty()
+                ? "Đơn hàng"
+                : o.getItems().get(0).getVariant().getVehicle().getName();
+        return new OrderSummaryDto(
+                o.getId(),
+                o.getStatus(),
+                o.getStatus().getDisplayName(),
+                o.getTotalPrice(),
+                o.getDepositAmount(),
+                o.getPaymentMethod().getDisplayName(),
+                o.getCreatedAt(),
+                totalVehicles,
+                firstVehicle
+        );
+    }
+
+    private AdminOrderRowDto toAdminRowDto(Order o) {
+        int totalVehicles = o.getItems().stream().mapToInt(OrderItem::getQuantity).sum();
+        String firstVehicle = o.getItems().isEmpty()
+                ? "Đơn hàng"
+                : o.getItems().get(0).getVariant().getVehicle().getName();
+        OrderState state = OrderStateFactory.fromStatus(o.getStatus());
+        return new AdminOrderRowDto(
+                o.getId(),
+                o.getUser().getFullName(),
+                o.getUser().getEmail(),
+                o.getStatus(),
+                o.getStatus().getDisplayName(),
+                o.getTotalPrice(),
+                o.getDepositAmount(),
+                o.getPaymentMethod().getDisplayName(),
+                o.getCreatedAt(),
+                totalVehicles,
+                firstVehicle,
+                canPerform(state::confirm),
+                canPerform(state::deposit),
+                canPerform(state::markReady),
+                canPerform(state::deliver),
+                canPerform(state::cancel)
+        );
+    }
+
+    private boolean canPerform(Supplier<OrderState> transition) {
         try {
             transition.get();
             return true;
@@ -117,7 +162,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public OrderDetailDto getOrderDetail(Long orderId, String requesterEmail, boolean isStaffOrAdmin) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findWithDetailsById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng #" + orderId));
         if (!isStaffOrAdmin && !order.getUser().getEmail().equalsIgnoreCase(requesterEmail)) {
             throw new AccessDeniedException("Bạn không có quyền xem đơn hàng này.");
@@ -179,7 +224,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void cancelOrderByCustomer(Long orderId, String customerEmail) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findWithDetailsById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng #" + orderId));
         if (!order.getUser().getEmail().equalsIgnoreCase(customerEmail)) {
             throw new AccessDeniedException("Bạn không có quyền hủy đơn hàng này.");
@@ -195,7 +240,6 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(cancelledState.getStatus());
         orderRepository.save(order);
 
-        // Observer listeners se tu dong ghi lich su, hoan tra ton kho va thong bao khach
         eventPublisher.publishEvent(new OrderStatusChangedEvent(
                 order.getId(), previous, cancelledState.getStatus(), customerEmail));
     }
@@ -203,7 +247,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void transitionOrderStatus(Long orderId, OrderStatus targetStatus, String actorEmail) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findWithDetailsById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng #" + orderId));
         OrderState currentState = OrderStateFactory.fromStatus(order.getStatus());
         OrderState nextState = switch (targetStatus) {

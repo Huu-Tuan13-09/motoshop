@@ -15,5 +15,7 @@ public interface CartService {
 
     List<CartItemDto> removeItem(List<CartItemDto> currentCart, Long variantId);
 
+    List<CartItemDto> refreshCart(List<CartItemDto> currentCart);
+
     BigDecimal calculateSubtotal(List<CartItemDto> cart);
 }

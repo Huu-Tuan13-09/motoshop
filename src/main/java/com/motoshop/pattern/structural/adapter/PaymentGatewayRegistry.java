@@ -14,11 +14,14 @@ public class PaymentGatewayRegistry {
 
     private final Map<PaymentMethod, PaymentGateway> gateways = new EnumMap<>(PaymentMethod.class);
 
-    public PaymentGatewayRegistry() {
-        gateways.put(PaymentMethod.VNPAY, new VnPayAdapter());
-        gateways.put(PaymentMethod.MOMO, new MomoAdapter());
-        gateways.put(PaymentMethod.BANK_TRANSFER, new BankTransferAdapter());
-        gateways.put(PaymentMethod.CASH_AT_STORE, new CashAtStoreAdapter());
+    public PaymentGatewayRegistry(VnPayAdapter vnPayAdapter,
+                                  MomoAdapter momoAdapter,
+                                  BankTransferAdapter bankTransferAdapter,
+                                  CashAtStoreAdapter cashAtStoreAdapter) {
+        gateways.put(PaymentMethod.VNPAY, vnPayAdapter);
+        gateways.put(PaymentMethod.MOMO, momoAdapter);
+        gateways.put(PaymentMethod.BANK_TRANSFER, bankTransferAdapter);
+        gateways.put(PaymentMethod.CASH_AT_STORE, cashAtStoreAdapter);
     }
 
     public PaymentGateway getGateway(PaymentMethod method) {

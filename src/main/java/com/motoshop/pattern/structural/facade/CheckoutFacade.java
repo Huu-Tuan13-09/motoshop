@@ -17,7 +17,6 @@ import com.motoshop.model.entity.User;
 import com.motoshop.model.entity.VehicleVariant;
 import com.motoshop.model.enums.OrderStatus;
 import com.motoshop.model.enums.PaymentMethod;
-import com.motoshop.model.enums.PaymentStatus;
 import com.motoshop.pattern.behavioral.chain.OrderValidationChainFactory;
 import com.motoshop.pattern.behavioral.chain.OrderValidationContext;
 import com.motoshop.pattern.behavioral.chain.OrderValidationHandler;
@@ -43,6 +42,7 @@ import com.motoshop.repository.OrderRepository;
 import com.motoshop.repository.PromotionRepository;
 import com.motoshop.repository.UserRepository;
 import com.motoshop.repository.VehicleVariantRepository;
+import com.motoshop.service.impl.IdempotencyService;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -56,22 +56,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * <h3>Design Pattern: Facade (Structural)</h3>
  *
- * <p><b>Vấn đề giải quyết:</b> Luồng đặt hàng (checkout) gồm 7 bước phức tạp liên quan đến nhiều
- * thành phần và pattern khác nhau: kiểm tra hợp lệ, dựng đơn hàng, tính tổng tiền lăn bánh,
- * thanh toán qua cổng, khởi tạo trạng thái, lưu đơn + trừ tồn kho và phát sự kiện.
- * Nếu để Controller tự điều phối sẽ vi phạm MVC và gắn kết chặt chẽ.</p>
- *
- * <p><b>Vai trò các lớp:</b></p>
- * <ul>
- *   <li>{@code CheckoutFacade}: Facade cung cấp giao diện đơn giản {@link #placeOrder(CheckoutRequest)}
- *   che giấu sự phối hợp giữa Chain of Responsibility, Builder, Decorator, Adapter, State,
- *   Repository và EventPublisher.</li>
- *   <li>{@code CheckoutController}: Client chỉ gọi duy nhất {@code CheckoutFacade}.</li>
- * </ul>
+ * <p><b>Vấn đề giải quyết:</b> Luồng đặt hàng production gồm kiểm tra idempotency,
+ * kiểm tra hợp lệ (Chain), tính giá (Decorator), dựng đơn (Builder), khóa/trừ tồn kho nguyên tử,
+ * khởi tạo thanh toán (Adapter), khởi tạo trạng thái (State) và phát sự kiện (Observer).</p>
  */
 @Service
 public class CheckoutFacade {
@@ -85,6 +77,7 @@ public class CheckoutFacade {
     private final PaymentGatewayRegistry paymentGatewayRegistry;
     private final CachedVehicleCatalogProxy catalogProxy;
     private final ApplicationEventPublisher eventPublisher;
+    private final IdempotencyService idempotencyService;
 
     public CheckoutFacade(UserRepository userRepository,
                           VehicleVariantRepository variantRepository,
@@ -94,7 +87,8 @@ public class CheckoutFacade {
                           OrderRepository orderRepository,
                           PaymentGatewayRegistry paymentGatewayRegistry,
                           CachedVehicleCatalogProxy catalogProxy,
-                          ApplicationEventPublisher eventPublisher) {
+                          ApplicationEventPublisher eventPublisher,
+                          IdempotencyService idempotencyService) {
         this.userRepository = userRepository;
         this.variantRepository = variantRepository;
         this.accessoryRepository = accessoryRepository;
@@ -104,6 +98,7 @@ public class CheckoutFacade {
         this.paymentGatewayRegistry = paymentGatewayRegistry;
         this.catalogProxy = catalogProxy;
         this.eventPublisher = eventPublisher;
+        this.idempotencyService = idempotencyService;
     }
 
     @Transactional(readOnly = true)
@@ -137,15 +132,16 @@ public class CheckoutFacade {
         );
     }
 
-    /**
-     * Thuc hien dat hang tron goi theo 7 buoc:
-     * 1) Chain of Responsibility -> 2) Builder -> 3) Decorator -> 4) Adapter
-     * -> 5) State -> 6) Luu DB & giu cho ton kho -> 7) Phat su kien OrderCreatedEvent.
-     */
     @Transactional
     public OrderConfirmationDto placeOrder(CheckoutRequest request) {
         if (request == null) {
             throw new OrderValidationException("Yêu cầu đặt hàng không hợp lệ.");
+        }
+
+        // Buoc 0: Kiem tra Idempotency-Key chong dat trung lap
+        Optional<OrderConfirmationDto> existing = idempotencyService.findExisting(request.idempotencyKey(), request);
+        if (existing.isPresent()) {
+            return existing.get();
         }
 
         User customer = userRepository.findByEmail(
@@ -163,12 +159,12 @@ public class CheckoutFacade {
                 ? promotionRepository.findByCodeIgnoreCase(request.promotionCode().trim()).orElse(null)
                 : null;
 
-        // Buoc 3 (tinh tong bang Decorator de cung cap so lieu cho Chain & Builder)
+        // Buoc 3 (Decorator tinh gia)
         BigDecimal totalPrice = calculateTotalWithDecorator(
                 requestedItems, request.province(), accessories, insurance, promotion);
         BigDecimal depositAmount = resolveDepositAmount(totalPrice, request.payFull(), request.customDepositAmount());
 
-        // Buoc 1: Chay chuoi kiem tra Chain of Responsibility
+        // Buoc 1: Chain of Responsibility
         OrderValidationContext validationContext = new OrderValidationContext();
         validationContext.setCustomer(customer);
         validationContext.setItems(requestedItems);
@@ -183,7 +179,7 @@ public class CheckoutFacade {
         OrderValidationHandler chain = OrderValidationChainFactory.createDefaultChain();
         chain.handle(validationContext);
 
-        // Buoc 2: Dung don hang bang OrderBuilder
+        // Buoc 2: OrderBuilder
         OrderBuilder builder = new OrderBuilder()
                 .forCustomer(customer)
                 .withAccessories(accessories)
@@ -198,7 +194,7 @@ public class CheckoutFacade {
         }
         Order order = builder.build();
 
-        // Buoc 5: Khoi tao trang thai don bang State
+        // Buoc 5: State
         OrderState initialState = OrderStateFactory.fromStatus(OrderStatus.PENDING);
         order.setStatus(initialState.getStatus());
 
@@ -210,16 +206,34 @@ public class CheckoutFacade {
         history.setChangedAt(LocalDateTime.now());
         order.getStatusHistories().add(history);
 
-        // Buoc 6a: Luu don de co orderId truyen qua cong thanh toan
+        // Buoc 6a: Tru ton kho nguyen tu (Atomic SQL Update) & luot dung khuyen mai
+        for (OrderValidationContext.RequestedItem item : requestedItems) {
+            VehicleVariant variant = item.variant();
+            int updatedRows = variantRepository.decrementStockAtomically(variant.getId(), item.quantity());
+            if (updatedRows == 0) {
+                throw new OrderValidationException(
+                        "Xe " + variant.getVehicle().getName() + " (" + variant.getColorName()
+                                + ") vừa hết hàng hoặc không đủ số lượng tồn kho.");
+            }
+        }
+        if (promotion != null) {
+            int promoUpdated = promotionRepository.incrementUsageIfAvailable(promotion.getId());
+            if (promoUpdated == 0) {
+                throw new OrderValidationException("Mã khuyến mãi '" + promotion.getCode() + "' đã hết lượt sử dụng.");
+            }
+        }
+
         Order savedOrder = orderRepository.save(order);
 
-        // Buoc 4: Goi cong thanh toan mo phong qua Adapter
+        // Buoc 4: Khoi tao giao dich qua cong thanh toan thuc te (Adapter)
         PaymentGateway gateway = paymentGatewayRegistry.getGateway(request.paymentMethod());
         PaymentResult paymentResult = gateway.pay(new PaymentRequest(
                 savedOrder.getId(),
                 depositAmount,
                 customer.getEmail(),
-                "Thanh toán đơn hàng MotoShop #" + savedOrder.getId()
+                "Thanh toán đơn hàng MotoShop #" + savedOrder.getId(),
+                request.clientIp(),
+                request.idempotencyKey()
         ));
         if (!paymentResult.success()) {
             throw new PaymentFailedException("Thanh toán thất bại: " + paymentResult.message());
@@ -229,21 +243,34 @@ public class CheckoutFacade {
         payment.setOrder(savedOrder);
         payment.setGateway(request.paymentMethod());
         payment.setAmount(depositAmount);
-        payment.setStatus(request.paymentMethod() == PaymentMethod.CASH_AT_STORE
-                ? PaymentStatus.PENDING : PaymentStatus.SUCCESS);
+        payment.setStatus(paymentResult.status());
         payment.setTransactionRef(paymentResult.transactionRef());
+        payment.setProviderOrderId(paymentResult.providerOrderId());
+        payment.setPaymentUrl(paymentResult.paymentUrl());
+        payment.setIdempotencyKey(request.idempotencyKey() != null && !request.idempotencyKey().isBlank()
+                ? request.idempotencyKey().trim()
+                : null);
+        payment.setUpdatedAt(LocalDateTime.now());
         savedOrder.getPayments().add(payment);
 
-        // Buoc 6b: Giu cho ton kho & lam moi cache Proxy
-        for (OrderValidationContext.RequestedItem item : requestedItems) {
-            VehicleVariant variant = item.variant();
-            variant.setStockQty(variant.getStockQty() - item.quantity());
-            variantRepository.save(variant);
-        }
         savedOrder = orderRepository.save(savedOrder);
         catalogProxy.evictAll();
 
-        // Buoc 7: Phat su kien OrderCreatedEvent (Observer)
+        OrderConfirmationDto confirmation = new OrderConfirmationDto(
+                savedOrder.getId(),
+                savedOrder.getStatus(),
+                savedOrder.getTotalPrice(),
+                savedOrder.getDepositAmount(),
+                savedOrder.getPaymentMethod(),
+                payment.getStatus(),
+                paymentResult.transactionRef(),
+                paymentResult.paymentUrl(),
+                paymentResult.message()
+        );
+
+        idempotencyService.save(request.idempotencyKey(), request, confirmation);
+
+        // Buoc 7: Observer phat su kien OrderCreatedEvent
         eventPublisher.publishEvent(new OrderCreatedEvent(
                 savedOrder.getId(),
                 customer.getId(),
@@ -252,15 +279,7 @@ public class CheckoutFacade {
                 savedOrder.getDepositAmount()
         ));
 
-        return new OrderConfirmationDto(
-                savedOrder.getId(),
-                savedOrder.getStatus(),
-                savedOrder.getTotalPrice(),
-                savedOrder.getDepositAmount(),
-                savedOrder.getPaymentMethod(),
-                paymentResult.transactionRef(),
-                paymentResult.message()
-        );
+        return confirmation;
     }
 
     private List<OrderValidationContext.RequestedItem> resolveRequestedItems(List<CheckoutRequest.CartItemLine> lines) {
@@ -269,7 +288,7 @@ public class CheckoutFacade {
         }
         List<OrderValidationContext.RequestedItem> resolved = new ArrayList<>();
         for (CheckoutRequest.CartItemLine line : lines) {
-            VehicleVariant variant = variantRepository.findById(line.variantId())
+            VehicleVariant variant = variantRepository.findByIdForUpdate(line.variantId())
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phiên bản xe #" + line.variantId()));
             resolved.add(new OrderValidationContext.RequestedItem(variant, line.quantity()));
         }

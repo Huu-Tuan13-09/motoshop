@@ -3,17 +3,20 @@ package com.motoshop.service;
 import com.motoshop.dto.AdminVehicleRowDto;
 import com.motoshop.dto.BrandOptionDto;
 import com.motoshop.dto.CategoryOptionDto;
+import com.motoshop.dto.CursorPageDto;
 import com.motoshop.dto.VariantForm;
 import com.motoshop.dto.VehicleForm;
 import com.motoshop.dto.VehicleVariantDto;
 import java.util.List;
 
 /**
- * Nghiep vu quan tri CRUD va nhan ban xe may.
+ * Nghiep vu quan tri CRUD, soft-delete va nhan ban xe may.
  */
 public interface AdminVehicleService {
 
     List<AdminVehicleRowDto> listAllVehicles();
+
+    CursorPageDto<AdminVehicleRowDto> listVehiclesCursor(Long cursor, int limit);
 
     VehicleForm getVehicleForm(Long id);
 

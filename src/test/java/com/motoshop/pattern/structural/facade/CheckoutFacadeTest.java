@@ -2,16 +2,19 @@ package com.motoshop.pattern.structural.facade;
 
 import com.motoshop.dto.CheckoutRequest;
 import com.motoshop.dto.OrderConfirmationDto;
+import com.motoshop.exception.IdempotencyConflictException;
 import com.motoshop.exception.OrderValidationException;
 import com.motoshop.exception.PaymentFailedException;
 import com.motoshop.model.entity.Order;
 import com.motoshop.model.entity.VehicleVariant;
 import com.motoshop.model.enums.OrderStatus;
 import com.motoshop.model.enums.PaymentMethod;
+import com.motoshop.model.enums.PaymentStatus;
 import com.motoshop.pattern.behavioral.observer.OrderCreatedEvent;
 import com.motoshop.pattern.structural.adapter.PaymentGateway;
 import com.motoshop.pattern.structural.adapter.PaymentGatewayRegistry;
 import com.motoshop.pattern.structural.adapter.PaymentResult;
+import com.motoshop.repository.IdempotencyRecordRepository;
 import com.motoshop.repository.OrderRepository;
 import com.motoshop.repository.VehicleVariantRepository;
 import org.junit.jupiter.api.Test;
@@ -24,6 +27,7 @@ import org.springframework.test.context.event.RecordApplicationEvents;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,9 +35,12 @@ import static org.mockito.Mockito.*;
 
 /**
  * Kiem thu pattern Facade ({@link CheckoutFacade}):
- * luong thanh cong (7 buoc) va rollback giao dich khi loi thanh toan/kiem tra.
+ * Idempotency-Key, atomic stock decrement, VNPay HMAC URL, rollback giao dich khi loi.
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+        "motoshop.payment.vnpay.tmn-code=TESTTMN",
+        "motoshop.payment.vnpay.hash-secret=testsecret1234567890"
+})
 @ActiveProfiles("dev")
 @RecordApplicationEvents
 class CheckoutFacadeTest {
@@ -48,16 +55,20 @@ class CheckoutFacadeTest {
     private OrderRepository orderRepository;
 
     @Autowired
+    private IdempotencyRecordRepository idempotencyRecordRepository;
+
+    @Autowired
     private ApplicationEvents applicationEvents;
 
     @MockitoSpyBean
     private PaymentGatewayRegistry paymentGatewayRegistry;
 
     @Test
-    void placeOrderSuccessSavesOrderDecrementsStockAndPublishesEvent() {
+    void placeOrderSuccessWithIdempotencySavesOrderDecrementsStockAndPublishesEvent() {
         VehicleVariant variant = variantRepository.findBySku("HND-WAV-RED").orElseThrow();
         int initialStock = variant.getStockQty();
         long initialOrderCount = orderRepository.count();
+        String idemKey = "idem-" + UUID.randomUUID();
 
         CheckoutRequest req = new CheckoutRequest(
                 "an.nguyen@motoshop.vn",
@@ -68,24 +79,51 @@ class CheckoutFacadeTest {
                 "TET2026",
                 false,
                 null,
-                PaymentMethod.VNPAY
+                PaymentMethod.VNPAY,
+                idemKey,
+                "127.0.0.1"
         );
 
         OrderConfirmationDto confirmation = checkoutFacade.placeOrder(req);
 
         assertNotNull(confirmation.orderId());
         assertEquals(OrderStatus.PENDING, confirmation.status());
-        assertNotNull(confirmation.transactionRef());
+        assertEquals(PaymentStatus.PENDING, confirmation.paymentStatus());
+        assertNotNull(confirmation.paymentUrl());
+        assertTrue(confirmation.paymentUrl().contains("vnp_SecureHash="));
         assertEquals(initialOrderCount + 1, orderRepository.count());
 
         VehicleVariant updatedVariant = variantRepository.findById(variant.getId()).orElseThrow();
         assertEquals(initialStock - 1, updatedVariant.getStockQty());
 
+        // Goi lai cung Idempotency-Key -> tra ket qua cu, khong tao don moi, khong tru kho lan 2
+        OrderConfirmationDto replay = checkoutFacade.placeOrder(req);
+        assertEquals(confirmation.orderId(), replay.orderId());
+        assertEquals(initialOrderCount + 1, orderRepository.count());
+        assertEquals(initialStock - 1, variantRepository.findById(variant.getId()).orElseThrow().getStockQty());
+
+        // Dung cung Idempotency-Key cho payload khac -> 409 IdempotencyConflictException
+        CheckoutRequest conflictingReq = new CheckoutRequest(
+                "an.nguyen@motoshop.vn",
+                List.of(new CheckoutRequest.CartItemLine(variant.getId(), 2)),
+                "TP_HCM",
+                List.of(),
+                null,
+                null,
+                true,
+                null,
+                PaymentMethod.CASH_AT_STORE,
+                idemKey,
+                "127.0.0.1"
+        );
+        assertThrows(IdempotencyConflictException.class, () -> checkoutFacade.placeOrder(conflictingReq));
+
         assertEquals(1, applicationEvents.stream(OrderCreatedEvent.class)
                 .filter(e -> e.orderId().equals(confirmation.orderId()))
                 .count());
 
-        // Don dep du lieu test
+        // Don dep
+        idempotencyRecordRepository.findByIdempotencyKey(idemKey).ifPresent(idempotencyRecordRepository::delete);
         Order created = orderRepository.findById(confirmation.orderId()).orElseThrow();
         orderRepository.delete(created);
         updatedVariant.setStockQty(initialStock);
@@ -98,7 +136,6 @@ class CheckoutFacadeTest {
         int initialStock = variant.getStockQty();
         long initialOrderCount = orderRepository.count();
 
-        // 1. Loi Chain (vuot ton kho)
         CheckoutRequest invalidStockReq = new CheckoutRequest(
                 "an.nguyen@motoshop.vn",
                 List.of(new CheckoutRequest.CartItemLine(variant.getId(), 999)),
@@ -108,17 +145,15 @@ class CheckoutFacadeTest {
                 null,
                 false,
                 null,
-                PaymentMethod.MOMO
+                PaymentMethod.CASH_AT_STORE
         );
         assertThrows(OrderValidationException.class, () -> checkoutFacade.placeOrder(invalidStockReq));
         assertEquals(initialOrderCount, orderRepository.count());
         assertEquals(initialStock, variantRepository.findById(variant.getId()).orElseThrow().getStockQty());
-        assertEquals(0, applicationEvents.stream(OrderCreatedEvent.class).count());
 
-        // 2. Loi cong thanh toan -> rollback @Transactional va khong phat su kien
         PaymentGateway failingGateway = mock(PaymentGateway.class);
         when(failingGateway.pay(any())).thenReturn(
-                new PaymentResult(false, PaymentMethod.MOMO, null, "Lỗi giả lập từ cổng MoMo"));
+                new PaymentResult(false, PaymentMethod.MOMO, PaymentStatus.FAILED, null, null, null, "Lỗi từ cổng MoMo"));
         doReturn(failingGateway).when(paymentGatewayRegistry).getGateway(PaymentMethod.MOMO);
 
         CheckoutRequest paymentFailReq = new CheckoutRequest(

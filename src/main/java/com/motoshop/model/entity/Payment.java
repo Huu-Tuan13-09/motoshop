@@ -4,9 +4,10 @@ import com.motoshop.model.enums.PaymentMethod;
 import com.motoshop.model.enums.PaymentStatus;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
- * Thong tin giao dich thanh toan cua don hang.
+ * Thong tin giao dich thanh toan cua don hang (ho tro idempotency va webhook).
  */
 @Entity
 @Table(name = "payment")
@@ -33,6 +34,24 @@ public class Payment {
 
     @Column(name = "transaction_ref", length = 100)
     private String transactionRef;
+
+    @Column(name = "idempotency_key", unique = true, length = 100)
+    private String idempotencyKey;
+
+    @Column(name = "provider_order_id", length = 120)
+    private String providerOrderId;
+
+    @Column(name = "payment_url", columnDefinition = "TEXT")
+    private String paymentUrl;
+
+    @Column(name = "webhook_payload", columnDefinition = "TEXT")
+    private String webhookPayload;
+
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 
     public Payment() {
     }
@@ -83,5 +102,53 @@ public class Payment {
 
     public void setTransactionRef(String transactionRef) {
         this.transactionRef = transactionRef;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
+    }
+
+    public String getProviderOrderId() {
+        return providerOrderId;
+    }
+
+    public void setProviderOrderId(String providerOrderId) {
+        this.providerOrderId = providerOrderId;
+    }
+
+    public String getPaymentUrl() {
+        return paymentUrl;
+    }
+
+    public void setPaymentUrl(String paymentUrl) {
+        this.paymentUrl = paymentUrl;
+    }
+
+    public String getWebhookPayload() {
+        return webhookPayload;
+    }
+
+    public void setWebhookPayload(String webhookPayload) {
+        this.webhookPayload = webhookPayload;
+    }
+
+    public LocalDateTime getPaidAt() {
+        return paidAt;
+    }
+
+    public void setPaidAt(LocalDateTime paidAt) {
+        this.paidAt = paidAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

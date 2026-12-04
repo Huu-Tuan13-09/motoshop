@@ -1,5 +1,9 @@
 package com.motoshop.pattern.structural.composite;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -7,6 +11,7 @@ import java.util.List;
 /**
  * Nut nhanh (Composite) trong cay danh muc, chua danh sach nut con va dem so xe de quy.
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CategoryGroup implements CategoryComponent {
 
     private final Long id;
@@ -15,13 +20,30 @@ public class CategoryGroup implements CategoryComponent {
     private final List<CategoryComponent> children = new ArrayList<>();
 
     public CategoryGroup(Long id, String name) {
-        this(id, name, 0);
+        this(id, name, 0, List.of());
     }
 
     public CategoryGroup(Long id, String name, int directProductCount) {
+        this(id, name, directProductCount, List.of());
+    }
+
+    @JsonCreator
+    public CategoryGroup(@JsonProperty("id") Long id,
+                         @JsonProperty("name") String name,
+                         @JsonProperty("directProductCount") int directProductCount,
+                         @JsonProperty("children") List<CategoryComponent> children) {
         this.id = id;
         this.name = name;
         this.directProductCount = Math.max(0, directProductCount);
+        if (children != null) {
+            for (CategoryComponent child : children) {
+                add(child);
+            }
+        }
+    }
+
+    public int getDirectProductCount() {
+        return directProductCount;
     }
 
     public void add(CategoryComponent component) {

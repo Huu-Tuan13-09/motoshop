@@ -28,7 +28,7 @@ public class RevenueReportGenerator extends AbstractReportGenerator<Order> {
 
     @Override
     protected List<Order> fetchData() {
-        return orderRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
+        return orderRepository.findAllWithUserForReport();
     }
 
     @Override

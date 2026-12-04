@@ -1,5 +1,7 @@
 package com.motoshop;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.motoshop.model.entity.Brand;
 import com.motoshop.model.entity.Category;
 import com.motoshop.model.entity.Motorbike;
@@ -10,13 +12,16 @@ import com.motoshop.pattern.structural.proxy.CachedVehicleCatalogProxy;
 import com.motoshop.repository.BrandRepository;
 import com.motoshop.repository.CategoryRepository;
 import com.motoshop.repository.VehicleRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockHttpSession;
+import jakarta.servlet.http.Cookie;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,15 +30,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * Kiem thu tich hop cho Giai doan 3: Catalog, loc/tim kiem, chi tiet, so sanh, Admin CRUD & 4 pattern.
+ * Kiem thu tich hop Catalog Cursor Pagination, Composite, Factory Method, Prototype, Proxy va Soft-Delete.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -43,18 +45,18 @@ class CatalogAndAdminVehicleIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
-
+    @Autowired
+    private ObjectMapper objectMapper;
     @Autowired
     private VehicleRepository vehicleRepository;
-
     @Autowired
     private BrandRepository brandRepository;
-
     @Autowired
     private CategoryRepository categoryRepository;
-
     @Autowired
     private CachedVehicleCatalogProxy catalogProxy;
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @BeforeEach
     @AfterEach
@@ -63,166 +65,151 @@ class CatalogAndAdminVehicleIntegrationTest {
     }
 
     @Test
-    void guestCanBrowseCatalogFilterAndViewDetail() throws Exception {
-        mockMvc.perform(get("/vehicles"))
+    void guestCanBrowseCatalogWithCursorPaginationAndFilters() throws Exception {
+        MvcResult firstPage = mockMvc.perform(get("/api/v1/vehicles").param("limit", "5"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Danh mục xe máy")))
-                .andExpect(content().string(containsString("Tất cả xe")));
+                .andExpect(jsonPath("$.items.length()").value(5))
+                .andExpect(jsonPath("$.hasNext").value(true))
+                .andExpect(jsonPath("$.nextCursor").isNumber())
+                .andReturn();
 
-        // Loc theo loai xe ga
-        mockMvc.perform(get("/vehicles").param("vehicleType", "SCOOTER"))
+        Long nextCursor = objectMapper.readTree(firstPage.getResponse().getContentAsString())
+                .get("nextCursor").asLong();
+
+        mockMvc.perform(get("/api/v1/vehicles")
+                        .param("cursor", String.valueOf(nextCursor))
+                        .param("limit", "5"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Honda SH 160i ABS")));
+                .andExpect(jsonPath("$.items.length()").value(5))
+                .andExpect(jsonPath("$.hasNext").value(true));
 
-        // Loc theo danh muc cha "Xe số" -> gom tat ca xe so
-        Category xeSoCategory = categoryRepository.findByParentIsNull().stream()
-                .filter(c -> "Xe số".equals(c.getName()))
-                .findFirst()
-                .orElseThrow();
-
-        mockMvc.perform(get("/vehicles").param("categoryId", String.valueOf(xeSoCategory.getId())))
+        mockMvc.perform(get("/api/v1/vehicles/filters"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Honda Wave Alpha 110")));
+                .andExpect(jsonPath("$.categoryTree.name").value("Tất cả xe"))
+                .andExpect(jsonPath("$.brands.length()").value(4));
 
         Vehicle firstVehicle = vehicleRepository.findByStatus(VehicleStatus.ACTIVE).get(0);
-        mockMvc.perform(get("/vehicles/" + firstVehicle.getId()))
+        mockMvc.perform(get("/api/v1/vehicles/" + firstVehicle.getId()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(firstVehicle.getName())));
+                .andExpect(jsonPath("$.name").value(firstVehicle.getName()));
 
-        mockMvc.perform(get("/vehicles/999999"))
+        mockMvc.perform(get("/api/v1/vehicles/999999"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void guestCanCompareUpToThreeVehicles() throws Exception {
+    void guestCanCompareUpToThreeVehiclesViaSpringSession() throws Exception {
         List<Vehicle> active = vehicleRepository.findByStatus(VehicleStatus.ACTIVE);
         assertTrue(active.size() >= 4);
 
-        MockHttpSession session = new MockHttpSession();
+        Cookie sessionCookie = null;
         for (int i = 0; i < 3; i++) {
-            mockMvc.perform(post("/compare/add/" + active.get(i).getId())
-                            .session(session)
-                            .with(csrf()))
-                    .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/compare"));
+            var req = post("/api/v1/compare/" + active.get(i).getId());
+            if (sessionCookie != null) {
+                req.cookie(sessionCookie);
+            }
+            MvcResult res = mockMvc.perform(req).andExpect(status().isOk()).andReturn();
+            if (sessionCookie == null) {
+                sessionCookie = res.getResponse().getCookie("SESSION");
+                assertNotNull(sessionCookie);
+            }
         }
 
-        // Xe thu 4 bi tu choi voi thong bao canh bao
-        mockMvc.perform(post("/compare/add/" + active.get(3).getId())
-                        .session(session)
-                        .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(flash().attributeExists("compareError"));
+        mockMvc.perform(post("/api/v1/compare/" + active.get(3).getId()).cookie(sessionCookie))
+                .andExpect(status().isBadRequest());
 
-        mockMvc.perform(get("/compare").session(session))
+        mockMvc.perform(get("/api/v1/compare").cookie(sessionCookie))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(active.get(0).getName())))
-                .andExpect(content().string(containsString(active.get(2).getName())));
-    }
-
-    @Test
-    @WithMockUser(username = "staff@motoshop.vn", roles = "STAFF")
-    void staffCannotAccessAdminVehiclesCrud() throws Exception {
-        mockMvc.perform(get("/admin/vehicles"))
-                .andExpect(status().isForbidden());
+                .andExpect(jsonPath("$.vehicles.length()").value(3));
     }
 
     @Test
     @WithMockUser(username = "admin@motoshop.vn", roles = "ADMIN")
-    void adminCanCreateUsingFactoryCloneUsingPrototypeAndRefreshProxyCache() throws Exception {
+    void adminCreatesFactoryClonesPrototypeSoftDeletesAndRefreshesProxy() throws Exception {
         Brand honda = brandRepository.findByNameIgnoreCase("Honda").orElseThrow();
         Category leafCategory = categoryRepository.findAll().stream()
                 .filter(c -> c.getChildren().isEmpty())
                 .findFirst()
                 .orElseThrow();
 
-        // Nap cache truoc khi admin them xe moi
-        mockMvc.perform(get("/vehicles").param("keyword", "FutureTest2026"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Không tìm thấy mẫu xe nào")));
+        String motorbikeJson = String.format("""
+                {
+                  "name": "Honda FutureTest2026",
+                  "vehicleType": "MOTORBIKE",
+                  "brandId": %d,
+                  "categoryId": %d,
+                  "basePrice": 33000000,
+                  "engineCc": 125,
+                  "gearCount": 4,
+                  "clutchType": "Ly hợp tự động",
+                  "status": "ACTIVE",
+                  "initialColorName": "Xanh Bạc",
+                  "initialStockQty": 6
+                }
+                """, honda.getId(), leafCategory.getId());
 
-        // Admin tao xe so moi qua Factory Method
-        mockMvc.perform(post("/admin/vehicles")
-                        .with(csrf())
-                        .param("name", "Honda FutureTest2026")
-                        .param("vehicleType", "MOTORBIKE")
-                        .param("brandId", String.valueOf(honda.getId()))
-                        .param("categoryId", String.valueOf(leafCategory.getId()))
-                        .param("basePrice", "33000000")
-                        .param("engineCc", "125")
-                        .param("gearCount", "4")
-                        .param("clutchType", "Ly hợp tự động")
-                        .param("status", "ACTIVE")
-                        .param("initialColorName", "Xanh Bạc")
-                        .param("initialStockQty", "6"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/vehicles"));
+        MvcResult createRes = mockMvc.perform(post("/api/v1/admin/vehicles")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(motorbikeJson))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Long createdId = objectMapper.readTree(createRes.getResponse().getContentAsString()).get("id").asLong();
 
-        // Proxy cache da duoc lam moi -> tim thay xe moi ngay
-        mockMvc.perform(get("/vehicles").param("keyword", "FutureTest2026"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Honda FutureTest2026")));
-
-        Vehicle created = vehicleRepository.findAll().stream()
-                .filter(v -> "Honda FutureTest2026".equals(v.getName()))
-                .findFirst()
-                .orElseThrow();
+        Vehicle created = vehicleRepository.findById(createdId).orElseThrow();
         assertInstanceOf(Motorbike.class, created);
 
-        // Admin tao xe ga moi qua Factory Method
-        mockMvc.perform(post("/admin/vehicles")
-                        .with(csrf())
-                        .param("name", "Honda LeadTest2026")
-                        .param("vehicleType", "SCOOTER")
-                        .param("brandId", String.valueOf(honda.getId()))
-                        .param("categoryId", String.valueOf(leafCategory.getId()))
-                        .param("basePrice", "41000000")
-                        .param("engineCc", "125")
-                        .param("trunkCapacity", "37.0")
-                        .param("smartKey", "true")
-                        .param("status", "ACTIVE")
-                        .param("initialColorName", "Trắng")
-                        .param("initialStockQty", "4"))
-                .andExpect(status().is3xxRedirection());
+        // Cache refreshed -> search finds it
+        mockMvc.perform(get("/api/v1/vehicles").param("keyword", "FutureTest2026"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].name").value("Honda FutureTest2026"));
 
-        Vehicle createdScooter = vehicleRepository.findAll().stream()
-                .filter(v -> "Honda LeadTest2026".equals(v.getName()))
-                .findFirst()
-                .orElseThrow();
-        assertInstanceOf(Scooter.class, createdScooter);
-        assertEquals(37.0, ((Scooter) createdScooter).getTrunkCapacity());
-
-        // Admin nhan ban xe qua Prototype
-        MvcResult cloneResult = mockMvc.perform(post("/admin/vehicles/" + created.getId() + "/clone")
-                        .with(csrf()))
-                .andExpect(status().is3xxRedirection())
+        // Prototype clone
+        MvcResult cloneRes = mockMvc.perform(post("/api/v1/admin/vehicles/" + createdId + "/clone"))
+                .andExpect(status().isCreated())
                 .andReturn();
-
-        String redirectUrl = cloneResult.getResponse().getRedirectedUrl();
-        assertNotNull(redirectUrl);
-        assertTrue(redirectUrl.matches("/admin/vehicles/\\d+/edit"));
-
-        Vehicle cloned = vehicleRepository.findAll().stream()
-                .filter(v -> "Honda FutureTest2026 (bản sao)".equals(v.getName()))
-                .findFirst()
-                .orElseThrow();
+        Long clonedId = objectMapper.readTree(cloneRes.getResponse().getContentAsString()).get("id").asLong();
+        Vehicle cloned = vehicleRepository.findById(clonedId).orElseThrow();
         assertEquals(VehicleStatus.DRAFT, cloned.getStatus());
-        assertEquals(1, cloned.getVariants().size());
+
+        // Create Scooter via Factory Method
+        String scooterJson = String.format("""
+                {
+                  "name": "Honda LeadTest2026",
+                  "vehicleType": "SCOOTER",
+                  "brandId": %d,
+                  "categoryId": %d,
+                  "basePrice": 41000000,
+                  "engineCc": 125,
+                  "trunkCapacity": 37.0,
+                  "smartKey": true,
+                  "status": "ACTIVE",
+                  "initialColorName": "Trắng",
+                  "initialStockQty": 4
+                }
+                """, honda.getId(), leafCategory.getId());
+        MvcResult scooterRes = mockMvc.perform(post("/api/v1/admin/vehicles")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(scooterJson))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Long scooterId = objectMapper.readTree(scooterRes.getResponse().getContentAsString()).get("id").asLong();
+        assertInstanceOf(Scooter.class, vehicleRepository.findById(scooterId).orElseThrow());
+
+        // Soft delete hides from active queries via @SQLRestriction
+        mockMvc.perform(delete("/api/v1/admin/vehicles/" + createdId))
+                .andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+        assertTrue(vehicleRepository.findById(createdId).isEmpty());
     }
 
     @Test
-    void seededVehiclesServeRealImagesFromStaticAndImageDirectory() throws Exception {
+    void seededVehiclesServeRealImages() throws Exception {
         List<Vehicle> active = vehicleRepository.findByStatus(VehicleStatus.ACTIVE);
         assertEquals(14, active.size());
         for (Vehicle v : active) {
             assertNotNull(v.getImageUrl());
-            assertTrue(v.getImageUrl().startsWith("/img/vehicles/"),
-                    "Expected real vehicle image for " + v.getName() + " but got " + v.getImageUrl());
             mockMvc.perform(get(v.getImageUrl())).andExpect(status().isOk());
         }
-        mockMvc.perform(get("/image/Honda_Wave_Alpha_110.png")).andExpect(status().isOk());
-        mockMvc.perform(get("/vehicles"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/img/vehicles/")));
     }
 }

@@ -12,7 +12,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Observer cap nhat/hoan tra ton kho khi doi trang thai don va phat {@link LowStockEvent}
+ * Observer hoan tra ton kho nguyen tu khi huy don va phat {@link LowStockEvent}
  * khi ton kho giam xuong duoi nguong canh bao.
  */
 @Component
@@ -37,7 +37,7 @@ public class InventoryListener {
 
     @EventListener
     public void onOrderCreated(OrderCreatedEvent event) {
-        orderRepository.findById(event.orderId()).ifPresent(order -> {
+        orderRepository.findWithDetailsById(event.orderId()).ifPresent(order -> {
             for (OrderItem item : order.getItems()) {
                 VehicleVariant variant = item.getVariant();
                 int qty = variant.getStockQty() != null ? variant.getStockQty() : 0;
@@ -57,13 +57,10 @@ public class InventoryListener {
     @EventListener
     public void onOrderStatusChanged(OrderStatusChangedEvent event) {
         if (event.toStatus() == OrderStatus.CANCELLED && event.fromStatus() != OrderStatus.CANCELLED) {
-            Order order = orderRepository.findById(event.orderId()).orElse(null);
+            Order order = orderRepository.findWithDetailsById(event.orderId()).orElse(null);
             if (order != null) {
                 for (OrderItem item : order.getItems()) {
-                    VehicleVariant variant = item.getVariant();
-                    int current = variant.getStockQty() != null ? variant.getStockQty() : 0;
-                    variant.setStockQty(current + item.getQuantity());
-                    variantRepository.save(variant);
+                    variantRepository.incrementStockAtomically(item.getVariant().getId(), item.getQuantity());
                 }
                 catalogProxy.evictAll();
             }

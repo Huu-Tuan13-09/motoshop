@@ -104,9 +104,21 @@ public class QuoteServiceImpl implements QuoteService {
 
     @Override
     public QuoteOptionsDto getQuoteOptions(Long selectedVehicleId) {
-        List<VehicleSummaryDto> vehicles = vehicleCatalogService
-                .searchVehicles(VehicleFilterDto.empty(), 0, 48)
-                .content();
+        List<VehicleSummaryDto> vehicles = vehicleRepository.findByStatus(VehicleStatus.ACTIVE)
+                .stream()
+                .map(v -> new VehicleSummaryDto(
+                        v.getId(),
+                        v.getName(),
+                        v.getBrand().getName(),
+                        v.getVehicleType(),
+                        v.getVehicleType().getDisplayName(),
+                        v.getBasePrice(),
+                        v.getEngineCc(),
+                        v.getImageUrl(),
+                        v.getVariants().stream().mapToInt(vv -> vv.getStockQty() != null ? vv.getStockQty() : 0).sum(),
+                        v.getVariants().stream().map(VehicleVariant::getColorName).distinct().toList()
+                ))
+                .toList();
 
         Long effectiveId = selectedVehicleId;
         if (effectiveId == null && !vehicles.isEmpty()) {

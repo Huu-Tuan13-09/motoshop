@@ -11,18 +11,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * Kiem thu tich hop trang tinh gia lan banh (Decorator) va tra gop (Strategy) tai /quote.
+ * Kiem thu tich hop REST API tinh gia lan banh (Decorator) va tra gop (Strategy) tai /api/v1/quote.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -32,24 +32,20 @@ class QuoteIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
-
     @Autowired
     private VehicleRepository vehicleRepository;
-
     @Autowired
     private AccessoryRepository accessoryRepository;
-
     @Autowired
     private InsurancePackageRepository insurancePackageRepository;
 
     @Test
-    void guestCanLoadDefaultQuotePage() throws Exception {
-        mockMvc.perform(get("/quote"))
+    void guestCanLoadDefaultQuoteOptionsAndResult() throws Exception {
+        mockMvc.perform(get("/api/v1/quote"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Tính giá lăn bánh &amp; Trả góp")))
-                .andExpect(content().string(containsString("Bảng chi tiết giá lăn bánh (Decorator)")))
-                .andExpect(content().string(containsString("Kế hoạch trả góp từng kỳ (Strategy)")))
-                .andExpect(content().string(containsString("Kỳ 12")));
+                .andExpect(jsonPath("$.options.vehicles.length()").value(14))
+                .andExpect(jsonPath("$.result.rollingPrice").isNumber())
+                .andExpect(jsonPath("$.result.installmentPlan.schedule.length()").value(12));
     }
 
     @Test
@@ -71,50 +67,56 @@ class QuoteIntegrationTest {
                 .findFirst()
                 .orElseThrow();
 
-        // Tinh tay:
-        // Base = 46.000.000, HA_NOI 5% = 2.300.000, Helmet = 550.000, TNDS = 66.000, TET2026 = -1.000.000
-        // Gia lan banh = 47.916.000
-        // Tra truoc 20% = 9.583.200 -> Vay P = 38.332.800
-        // Lai phang 12%/nam x 12 thang -> Tong lai = 4.599.936 -> Tong tra = 42.932.736
-        mockMvc.perform(post("/quote")
-                        .with(csrf())
-                        .param("vehicleId", String.valueOf(winnerX.getId()))
-                        .param("variantId", String.valueOf(redVariant.getId()))
-                        .param("province", "HA_NOI")
-                        .param("accessoryIds", String.valueOf(helmet.getId()))
-                        .param("insuranceId", String.valueOf(tnds.getId()))
-                        .param("promotionCode", "TET2026")
-                        .param("downPaymentPercent", "20")
-                        .param("installmentMonths", "12")
-                        .param("installmentType", "FLAT_RATE")
-                        .param("annualRatePercent", "12.0"))
+        String body = String.format("""
+                {
+                  "vehicleId": %d,
+                  "variantId": %d,
+                  "province": "HA_NOI",
+                  "accessoryIds": [%d],
+                  "insuranceId": %d,
+                  "promotionCode": "TET2026",
+                  "downPaymentPercent": 20,
+                  "installmentMonths": 12,
+                  "installmentType": "FLAT_RATE",
+                  "annualRatePercent": 12.0
+                }
+                """, winnerX.getId(), redVariant.getId(), helmet.getId(), tnds.getId());
+
+        mockMvc.perform(post("/api/v1/quote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("47.916.000")))
-                .andExpect(content().string(containsString("9.583.200")))
-                .andExpect(content().string(containsString("38.332.800")))
-                .andExpect(content().string(containsString("4.599.936")))
-                .andExpect(content().string(containsString("42.932.736")))
-                .andExpect(content().string(containsString("Kỳ 12")));
+                .andExpect(jsonPath("$.rollingPrice").value(47916000))
+                .andExpect(jsonPath("$.downPaymentAmount").value(9583200))
+                .andExpect(jsonPath("$.loanPrincipal").value(38332800))
+                .andExpect(jsonPath("$.installmentPlan.totalInterest").value(4599936))
+                .andExpect(jsonPath("$.installmentPlan.totalPayment").value(42932736));
     }
 
     @Test
-    void expiredPromotionShowsWarningAndDoesNotFail() throws Exception {
+    void expiredPromotionReturnsWarningWithoutFailing() throws Exception {
         Vehicle wave = vehicleRepository.findAll().stream()
                 .filter(v -> "Honda Wave Alpha 110".equals(v.getName()))
                 .findFirst()
                 .orElseThrow();
 
-        mockMvc.perform(post("/quote")
-                        .with(csrf())
-                        .param("vehicleId", String.valueOf(wave.getId()))
-                        .param("province", "DA_NANG")
-                        .param("promotionCode", "EXPIRED2024")
-                        .param("downPaymentPercent", "30")
-                        .param("installmentMonths", "12")
-                        .param("installmentType", "ZERO_INTEREST")
-                        .param("annualRatePercent", "8.5"))
+        String body = String.format("""
+                {
+                  "vehicleId": %d,
+                  "province": "DA_NANG",
+                  "promotionCode": "EXPIRED2024",
+                  "downPaymentPercent": 30,
+                  "installmentMonths": 12,
+                  "installmentType": "ZERO_INTEREST",
+                  "annualRatePercent": 8.5
+                }
+                """, wave.getId());
+
+        mockMvc.perform(post("/api/v1/quote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("EXPIRED2024")))
-                .andExpect(content().string(containsString("Ưu đãi 0% lãi suất")));
+                .andExpect(jsonPath("$.promotionWarning", containsString("EXPIRED2024")))
+                .andExpect(jsonPath("$.installmentPlan.totalInterest").value(0));
     }
 }

@@ -1,7 +1,9 @@
 package com.motoshop.service.impl;
 
+import com.motoshop.dto.CursorPageDto;
 import com.motoshop.dto.TestDriveDto;
 import com.motoshop.dto.TestDriveForm;
+import org.springframework.data.domain.PageRequest;
 import com.motoshop.exception.IllegalStateTransitionException;
 import com.motoshop.exception.ResourceNotFoundException;
 import com.motoshop.model.entity.TestDrive;
@@ -90,6 +92,20 @@ public class TestDriveServiceImpl implements TestDriveService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public CursorPageDto<TestDriveDto> getBookingsForCustomerCursor(String customerEmail, Long cursor, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 50));
+        User customer = userRepository.findByEmail(customerEmail.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản khách hàng."));
+        List<TestDriveDto> fetched = testDriveRepository
+                .findCursorByUserId(customer.getId(), cursor, PageRequest.of(0, safeLimit + 1))
+                .stream()
+                .map(this::toDto)
+                .toList();
+        return CursorPageDto.of(fetched, safeLimit, TestDriveDto::id);
+    }
+
+    @Override
     @Transactional
     public void cancelByCustomer(Long bookingId, String customerEmail) {
         TestDrive booking = testDriveRepository.findById(bookingId)
@@ -114,9 +130,21 @@ public class TestDriveServiceImpl implements TestDriveService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public CursorPageDto<TestDriveDto> listAllBookingsCursor(Long cursor, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 50));
+        List<TestDriveDto> fetched = testDriveRepository
+                .findAllCursor(cursor, PageRequest.of(0, safeLimit + 1))
+                .stream()
+                .map(this::toDto)
+                .toList();
+        return CursorPageDto.of(fetched, safeLimit, TestDriveDto::id);
+    }
+
+    @Override
     @Transactional
     public void updateStatus(Long bookingId, TestDriveStatus newStatus) {
-        TestDrive booking = testDriveRepository.findById(bookingId)
+        TestDrive booking = testDriveRepository.findWithDetailsById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn #" + bookingId));
         if (booking.getStatus() == TestDriveStatus.COMPLETED || booking.getStatus() == TestDriveStatus.CANCELLED) {
             throw new IllegalStateTransitionException("Lịch hẹn đã kết thúc, không thể đổi trạng thái.");

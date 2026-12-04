@@ -1,0 +1,15 @@
+body {
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.vehicle-card-img {
+  height: 190px;
+  object-fit: contain;
+  background-color: #f8fafc;
+}

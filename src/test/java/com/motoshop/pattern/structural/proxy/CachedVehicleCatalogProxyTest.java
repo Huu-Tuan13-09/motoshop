@@ -1,13 +1,13 @@
 package com.motoshop.pattern.structural.proxy;
 
-import com.motoshop.dto.PageResultDto;
+import com.motoshop.config.CacheConfig;
+import com.motoshop.dto.CursorPageDto;
 import com.motoshop.dto.VehicleDetailDto;
 import com.motoshop.dto.VehicleFilterDto;
 import com.motoshop.dto.VehicleSummaryDto;
 import com.motoshop.model.entity.Brand;
 import com.motoshop.model.entity.Category;
 import com.motoshop.model.entity.Motorbike;
-import com.motoshop.model.entity.Vehicle;
 import com.motoshop.model.enums.VehicleStatus;
 import com.motoshop.model.enums.VehicleType;
 import com.motoshop.pattern.structural.composite.CategoryComponent;
@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.cache.CacheManager;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -34,7 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * Unit test cho pattern Proxy ({@link CachedVehicleCatalogProxy}).
+ * Unit test cho pattern Proxy ({@link CachedVehicleCatalogProxy}) dung Spring CacheManager (TTL + Eviction).
  */
 @ExtendWith(MockitoExtension.class)
 class CachedVehicleCatalogProxyTest {
@@ -52,49 +53,49 @@ class CachedVehicleCatalogProxyTest {
 
     @BeforeEach
     void setUp() {
+        CacheManager cacheManager = new CacheConfig().caffeineCacheManager();
         VehicleCatalogServiceImpl realService = new VehicleCatalogServiceImpl(
                 vehicleRepository, brandRepository, categoryRepository, vehicleVariantRepository);
-        proxy = new CachedVehicleCatalogProxy(realService);
+        proxy = new CachedVehicleCatalogProxy(realService, cacheManager);
     }
 
     @Test
     void getVehicleDetailHitsRepositoryOnceForRepeatedCallsUntilEvicted() {
         Motorbike wave = sampleMotorbike(1L, "Honda Wave Alpha");
-        when(vehicleRepository.findById(1L)).thenReturn(Optional.of(wave));
+        when(vehicleRepository.findWithDetailsById(1L)).thenReturn(Optional.of(wave));
 
         VehicleDetailDto first = proxy.getVehicleDetail(1L);
         VehicleDetailDto second = proxy.getVehicleDetail(1L);
 
         assertSame(first, second);
         assertEquals("Honda Wave Alpha", first.name());
-        verify(vehicleRepository, times(1)).findById(1L);
+        verify(vehicleRepository, times(1)).findWithDetailsById(1L);
 
-        // Admin cap nhat xe -> huy cache
         proxy.evictAll();
         wave.setName("Honda Wave Alpha 2026");
         VehicleDetailDto third = proxy.getVehicleDetail(1L);
 
         assertEquals("Honda Wave Alpha 2026", third.name());
-        verify(vehicleRepository, times(2)).findById(1L);
+        verify(vehicleRepository, times(2)).findWithDetailsById(1L);
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void searchVehiclesCachesSameFilterAndEvictsWhenCleared() {
+    void searchVehiclesCursorCachesSameFilterAndEvictsWhenCleared() {
         Motorbike wave = sampleMotorbike(1L, "Honda Wave Alpha");
         when(vehicleRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(wave)));
 
         VehicleFilterDto filter = new VehicleFilterDto("Wave", VehicleType.MOTORBIKE, null, null, null, null, null, null, null);
-        PageResultDto<VehicleSummaryDto> r1 = proxy.searchVehicles(filter, 0, 6);
-        PageResultDto<VehicleSummaryDto> r2 = proxy.searchVehicles(filter, 0, 6);
+        CursorPageDto<VehicleSummaryDto> r1 = proxy.searchVehiclesCursor(filter, null, 6);
+        CursorPageDto<VehicleSummaryDto> r2 = proxy.searchVehiclesCursor(filter, null, 6);
 
         assertSame(r1, r2);
-        assertEquals(1, r1.totalElements());
+        assertEquals(1, r1.items().size());
         verify(vehicleRepository, times(1)).findAll(any(Specification.class), any(Pageable.class));
 
         proxy.evictAll();
-        proxy.searchVehicles(filter, 0, 6);
+        proxy.searchVehiclesCursor(filter, null, 6);
         verify(vehicleRepository, times(2)).findAll(any(Specification.class), any(Pageable.class));
     }
 

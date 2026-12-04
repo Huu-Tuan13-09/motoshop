@@ -2,6 +2,7 @@ package com.motoshop.dto;
 
 import com.motoshop.model.enums.OrderStatus;
 import com.motoshop.model.enums.PaymentMethod;
+import com.motoshop.model.enums.PaymentStatus;
 import java.math.BigDecimal;
 
 /**
@@ -13,7 +14,18 @@ public record OrderConfirmationDto(
         BigDecimal totalPrice,
         BigDecimal depositAmount,
         PaymentMethod paymentMethod,
+        PaymentStatus paymentStatus,
         String transactionRef,
+        String paymentUrl,
         String message
 ) {
+    public OrderConfirmationDto(Long orderId,
+                                OrderStatus status,
+                                BigDecimal totalPrice,
+                                BigDecimal depositAmount,
+                                PaymentMethod paymentMethod,
+                                String transactionRef,
+                                String message) {
+        this(orderId, status, totalPrice, depositAmount, paymentMethod, PaymentStatus.PENDING, transactionRef, null, message);
+    }
 }

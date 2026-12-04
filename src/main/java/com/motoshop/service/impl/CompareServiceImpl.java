@@ -39,11 +39,11 @@ public class CompareServiceImpl implements CompareService {
     @Override
     public List<Long> removeVehicle(List<Long> currentIds, Long vehicleId) {
         if (currentIds == null) {
-            return List.of();
+            return new ArrayList<>();
         }
         return currentIds.stream()
                 .filter(id -> !id.equals(vehicleId))
-                .toList();
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
 
     @Override

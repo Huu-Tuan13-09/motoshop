@@ -8,10 +8,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Kiem thu khoi dong Spring Boot context va trang chu khoi tao.
+ * Kiem thu khoi dong Spring Boot context, Flyway migration, home API va Actuator health.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -22,8 +23,14 @@ class MotoShopApplicationTests {
     private MockMvc mockMvc;
 
     @Test
-    void contextLoadsAndHomeReturnsOk() throws Exception {
-        mockMvc.perform(get("/"))
-                .andExpect(status().isOk());
+    void contextLoadsHomeApiAndActuatorHealthReturnOk() throws Exception {
+        mockMvc.perform(get("/api/v1/home"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalActiveVehicles").value(14))
+                .andExpect(jsonPath("$.brandCount").value(4));
+
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
     }
 }

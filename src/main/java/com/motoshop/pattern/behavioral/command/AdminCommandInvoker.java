@@ -75,6 +75,13 @@ public class AdminCommandInvoker {
         if (log.isUndone()) {
             throw new IllegalStateTransitionException("Thao tác #" + logId + " đã được hoàn tác trước đó.");
         }
+        AdminActionLog latestActive = actionLogRepository.findFirstByUndoneFalseOrderByExecutedAtDescIdDesc()
+                .orElse(null);
+        if (latestActive != null && !latestActive.getId().equals(log.getId())) {
+            throw new IllegalStateTransitionException(
+                    "Chỉ được phép hoàn tác thao tác chưa hoàn tác gần nhất (#" + latestActive.getId()
+                            + ") để đảm bảo nhất quán dữ liệu.");
+        }
         return undoInternal(log);
     }
 

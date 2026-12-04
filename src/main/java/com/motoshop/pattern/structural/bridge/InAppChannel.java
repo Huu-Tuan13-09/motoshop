@@ -6,6 +6,8 @@ import com.motoshop.repository.NotificationRepository;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 /**
  * ConcreteImplementor gui thong bao trong ung dung (In-App).
  */
@@ -22,7 +24,9 @@ public class InAppChannel extends AbstractPersistentMessageChannel {
     }
 
     @Override
-    protected void logDispatch(User recipient, String title, String content, Logger log) {
-        log.info("[IN-APP] User={} | Title={} | Content={}", recipient.getEmail(), title, content);
+    protected DispatchResult dispatch(User recipient, String title, String content, Logger log) {
+        String id = "INAPP-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        log.debug("Persisted IN_APP notification {} for {}", id, recipient.getEmail());
+        return new DispatchResult("DELIVERED", id);
     }
 }

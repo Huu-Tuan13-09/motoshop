@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import java.time.LocalDateTime;
 
 /**
- * Lop co so dung chung cho cac kenh gui thong bao: ghi log mo phong va luu bang notification.
+ * Lop co so dung chung cho cac kenh gui thong bao: thuc thi gui thuc te va luu trang thai vao DB.
  */
 abstract class AbstractPersistentMessageChannel implements MessageChannel {
 
@@ -26,16 +26,23 @@ abstract class AbstractPersistentMessageChannel implements MessageChannel {
         if (recipient == null) {
             throw new IllegalArgumentException("Người nhận thông báo không được null");
         }
+
+        DispatchResult result = dispatch(recipient, title, content, log);
+
         Notification entity = new Notification();
         entity.setUser(recipient);
         entity.setChannel(getChannelType());
         entity.setTitle(title);
         entity.setContent(content);
         entity.setSentAt(LocalDateTime.now());
+        entity.setRead(false);
+        entity.setDeliveryStatus(result.status());
+        entity.setProviderMessageId(result.messageId());
         notificationRepository.save(entity);
-
-        logDispatch(recipient, title, content, log);
     }
 
-    protected abstract void logDispatch(User recipient, String title, String content, Logger log);
+    protected abstract DispatchResult dispatch(User recipient, String title, String content, Logger log);
+
+    protected record DispatchResult(String status, String messageId) {
+    }
 }
