@@ -26,7 +26,7 @@ export const HomePage: React.FC = () => {
       <div className="p-4 p-md-5 mb-4 rounded-3 bg-dark text-white shadow-sm">
         <div className="row align-items-center">
           <div className="col-lg-8">
-            <span className="badge bg-warning text-dark mb-2">MotoShop RESTful API + React SPA</span>
+            <span className="badge bg-warning text-dark mb-2">MotoShop Chính Hãng</span>
             <h1 className="display-6 fw-bold">Hệ thống bán xe máy chính hãng</h1>
             <p className="lead text-light opacity-75 mb-4">
               Duyệt danh mục xe số &amp; xe ga, tính giá lăn bánh theo tỉnh, lập lịch trả góp minh bạch và đặt xe trực tuyến an toàn.
@@ -69,9 +69,8 @@ export const HomePage: React.FC = () => {
         </div>
       </div>
 
-      <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="mb-3">
         <h2 className="h4 fw-bold mb-0">Mẫu xe nổi bật</h2>
-        <Link to="/vehicles" className="btn btn-outline-primary btn-sm">Xem tất cả →</Link>
       </div>
 
       <div className="row g-3">
@@ -96,6 +95,12 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
         ))}
+      </div>
+
+      <div className="text-center mt-4 mb-2">
+        <Link to="/vehicles" className="btn btn-view-all-cta">
+          Xem tất cả
+        </Link>
       </div>
     </div>
   );

@@ -51,7 +51,7 @@ public class CartServiceImpl implements CartService {
                     throw new OrderValidationException("Tồn kho chỉ còn " + stock + " xe.");
                 }
                 updated.set(i, toCartItemDto(variant, newQty));
-                return List.copyOf(updated);
+                return new ArrayList<>(updated);
             }
         }
 
@@ -59,13 +59,13 @@ public class CartServiceImpl implements CartService {
             throw new OrderValidationException("Tồn kho chỉ còn " + stock + " xe.");
         }
         updated.add(toCartItemDto(variant, quantity));
-        return List.copyOf(updated);
+        return new ArrayList<>(updated);
     }
 
     @Override
     public List<CartItemDto> updateQuantity(List<CartItemDto> currentCart, Long variantId, int quantity) {
         if (currentCart == null || currentCart.isEmpty()) {
-            return List.of();
+            return new ArrayList<>();
         }
         if (quantity <= 0) {
             return removeItem(currentCart, variantId);
@@ -85,23 +85,23 @@ public class CartServiceImpl implements CartService {
                 updated.add(item);
             }
         }
-        return List.copyOf(updated);
+        return new ArrayList<>(updated);
     }
 
     @Override
     public List<CartItemDto> removeItem(List<CartItemDto> currentCart, Long variantId) {
         if (currentCart == null) {
-            return List.of();
+            return new ArrayList<>();
         }
         return currentCart.stream()
                 .filter(item -> !item.variantId().equals(variantId))
-                .toList();
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
     }
 
     @Override
     public List<CartItemDto> refreshCart(List<CartItemDto> currentCart) {
         if (currentCart == null || currentCart.isEmpty()) {
-            return List.of();
+            return new ArrayList<>();
         }
         List<CartItemDto> refreshed = new ArrayList<>();
         for (CartItemDto item : currentCart) {
@@ -114,7 +114,7 @@ public class CartServiceImpl implements CartService {
                         }
                     });
         }
-        return List.copyOf(refreshed);
+        return new ArrayList<>(refreshed);
     }
 
     @Override

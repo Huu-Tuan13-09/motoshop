@@ -38,8 +38,9 @@ public class CartApiController {
     @GetMapping
     public ResponseEntity<CartResponse> viewCart(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
-        List<CartItemDto> refreshed = cartService.refreshCart(getCartItems(session));
-        if (session != null) {
+        List<CartItemDto> current = getCartItems(session);
+        List<CartItemDto> refreshed = cartService.refreshCart(current);
+        if (session != null && !refreshed.equals(current)) {
             session.setAttribute(SESSION_CART_KEY, refreshed);
         }
         return ResponseEntity.ok(toResponse(refreshed));

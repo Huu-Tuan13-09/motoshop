@@ -3,28 +3,51 @@ import { api, extractErrorMessage, formatCurrency } from '../../api/client';
 import { CursorPageDto, PromotionType, Role, TestDriveItem, TestDriveStatus } from '../../types';
 
 export const AdminCategoriesPage: React.FC = () => {
-  const [categories, setCategories] = useState<{ id: number; name: string; parentName: string | null; childCount: number }[]>([]);
+  const [categories, setCategories] = useState<{ id: number; name: string; parentId: number | null; parentName: string | null; childCount: number }[]>([]);
   const [parents, setParents] = useState<{ id: number; name: string; displayPath: string }[]>([]);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState('');
   const [parentId, setParentId] = useState<string>('');
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const load = () => {
+  const load = (excludeId: number | null = editingId) => {
     api.get('/admin/categories').then((r) => setCategories(r.data));
-    api.get('/admin/categories/parents').then((r) => setParents(r.data));
+    api.get('/admin/categories/parents', { params: excludeId ? { excludeId } : undefined }).then((r) => setParents(r.data));
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(null); }, []);
 
-  const create = async (e: React.FormEvent) => {
+  const saveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null); setMsg(null);
+    const payload = { id: editingId, name, parentId: parentId ? Number(parentId) : null };
     try {
-      await api.post('/admin/categories', { name, parentId: parentId ? Number(parentId) : null });
-      setName(''); setParentId(''); setMsg('Đã thêm danh mục mới.');
-      load();
+      if (editingId !== null) {
+        const res = await api.put<{ message: string }>(`/admin/categories/${editingId}`, payload);
+        setMsg(res.data.message);
+      } else {
+        await api.post('/admin/categories', payload);
+        setMsg('Đã thêm danh mục mới.');
+      }
+      setEditingId(null); setName(''); setParentId('');
+      load(null);
     } catch (error) { setErr(extractErrorMessage(error)); }
+  };
+
+  const startEdit = (c: { id: number; name: string; parentId: number | null }) => {
+    setEditingId(c.id);
+    setName(c.name);
+    setParentId(c.parentId ? String(c.parentId) : '');
+    setErr(null); setMsg(null);
+    load(c.id);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setName('');
+    setParentId('');
+    load(null);
   };
 
   const remove = async (id: number) => {
@@ -32,7 +55,8 @@ export const AdminCategoriesPage: React.FC = () => {
     try {
       const res = await api.delete<{ message: string }>(`/admin/categories/${id}`);
       setMsg(res.data.message);
-      load();
+      if (editingId === id) cancelEdit();
+      else load();
     } catch (error) { setErr(extractErrorMessage(error)); }
   };
 
@@ -41,7 +65,7 @@ export const AdminCategoriesPage: React.FC = () => {
       <h1 className="h3 fw-bold mb-3">Quản lý Danh mục xe</h1>
       {msg && <div className="alert alert-success">{msg}</div>}
       {err && <div className="alert alert-danger">{err}</div>}
-      <form onSubmit={create} className="card border-0 shadow-sm mb-3"><div className="card-body row g-2">
+      <form onSubmit={saveCategory} className="card border-0 shadow-sm mb-3"><div className="card-body row g-2">
         <div className="col-md-5"><input className="form-control" required placeholder="Tên danh mục" value={name} onChange={(e) => setName(e.target.value)} /></div>
         <div className="col-md-5">
           <select className="form-select" value={parentId} onChange={(e) => setParentId(e.target.value)}>
@@ -49,15 +73,23 @@ export const AdminCategoriesPage: React.FC = () => {
             {parents.map((p) => <option key={p.id} value={p.id}>{p.displayPath}</option>)}
           </select>
         </div>
-        <div className="col-md-2"><button type="submit" className="btn btn-primary w-100">Thêm</button></div>
+        <div className="col-md-2 d-flex gap-1">
+          <button type="submit" className="btn btn-primary flex-grow-1">{editingId !== null ? 'Lưu' : 'Thêm'}</button>
+          {editingId !== null && (
+            <button type="button" className="btn btn-outline-secondary" onClick={cancelEdit}>Hủy</button>
+          )}
+        </div>
       </div></form>
-      <div className="card border-0 shadow-sm"><table className="table mb-0">
+      <div className="card border-0 shadow-sm"><table className="table align-middle mb-0">
         <thead><tr><th>ID</th><th>Tên</th><th>Cha</th><th>Danh mục con</th><th /></tr></thead>
         <tbody>
           {categories.map((c) => (
             <tr key={c.id}>
               <td>#{c.id}</td><td>{c.name}</td><td>{c.parentName ?? '—'}</td><td>{c.childCount}</td>
-              <td className="text-end"><button type="button" className="btn btn-outline-danger btn-sm" onClick={() => remove(c.id)}>Xóa</button></td>
+              <td className="text-end">
+                <button type="button" className="btn btn-outline-primary btn-sm me-1" onClick={() => startEdit(c)}>Sửa</button>
+                <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => remove(c.id)}>Xóa</button>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -68,6 +100,7 @@ export const AdminCategoriesPage: React.FC = () => {
 
 export const AdminPromotionsPage: React.FC = () => {
   const [promos, setPromos] = useState<{ id: number; code: string; type: PromotionType; promoValue: number; validFrom: string; validTo: string; active: boolean }[]>([]);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({ code: '', type: 'FIXED' as PromotionType, promoValue: 500000, validFrom: '2026-01-01', validTo: '2027-12-31', active: true });
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -75,15 +108,32 @@ export const AdminPromotionsPage: React.FC = () => {
   const load = () => api.get('/admin/promotions').then((r) => setPromos(r.data.promotions));
   useEffect(() => { load(); }, []);
 
-  const create = async (e: React.FormEvent) => {
+  const savePromo = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null); setMsg(null);
     try {
-      await api.post('/admin/promotions', form);
-      setMsg('Đã tạo mã khuyến mãi mới.');
-      setForm({ ...form, code: '' });
+      if (editingId !== null) {
+        const res = await api.put<{ message: string }>(`/admin/promotions/${editingId}`, { ...form, id: editingId });
+        setMsg(res.data.message);
+      } else {
+        await api.post('/admin/promotions', form);
+        setMsg('Đã tạo mã khuyến mãi mới.');
+      }
+      setEditingId(null);
+      setForm({ code: '', type: 'FIXED', promoValue: 500000, validFrom: '2026-01-01', validTo: '2027-12-31', active: true });
       load();
     } catch (error) { setErr(extractErrorMessage(error)); }
+  };
+
+  const startEdit = (p: { id: number; code: string; type: PromotionType; promoValue: number; validFrom: string; validTo: string; active: boolean }) => {
+    setEditingId(p.id);
+    setForm({ code: p.code, type: p.type, promoValue: p.promoValue, validFrom: p.validFrom, validTo: p.validTo, active: p.active });
+    setErr(null); setMsg(null);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setForm({ code: '', type: 'FIXED', promoValue: 500000, validFrom: '2026-01-01', validTo: '2027-12-31', active: true });
   };
 
   const toggle = async (id: number) => {
@@ -95,6 +145,7 @@ export const AdminPromotionsPage: React.FC = () => {
     setErr(null);
     try {
       await api.delete(`/admin/promotions/${id}`);
+      if (editingId === id) cancelEdit();
       load();
     } catch (error) { setErr(extractErrorMessage(error)); }
   };
@@ -104,15 +155,18 @@ export const AdminPromotionsPage: React.FC = () => {
       <h1 className="h3 fw-bold mb-3">Quản lý Mã khuyến mãi</h1>
       {msg && <div className="alert alert-success">{msg}</div>}
       {err && <div className="alert alert-danger">{err}</div>}
-      <form onSubmit={create} className="card border-0 shadow-sm mb-3"><div className="card-body row g-2">
+      <form onSubmit={savePromo} className="card border-0 shadow-sm mb-3"><div className="card-body row g-2">
         <div className="col-md-2"><input className="form-control" required placeholder="Mã (VD: SALE10)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></div>
         <div className="col-md-2"><select className="form-select" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as PromotionType })}><option value="FIXED">Giảm tiền</option><option value="PERCENT">Phần trăm</option></select></div>
         <div className="col-md-2"><input type="number" className="form-control" required value={form.promoValue} onChange={(e) => setForm({ ...form, promoValue: Number(e.target.value) })} /></div>
         <div className="col-md-2"><input type="date" className="form-control" required value={form.validFrom} onChange={(e) => setForm({ ...form, validFrom: e.target.value })} /></div>
         <div className="col-md-2"><input type="date" className="form-control" required value={form.validTo} onChange={(e) => setForm({ ...form, validTo: e.target.value })} /></div>
-        <div className="col-md-2"><button type="submit" className="btn btn-primary w-100">Tạo mã</button></div>
+        <div className="col-md-2 d-flex gap-1">
+          <button type="submit" className="btn btn-primary flex-grow-1">{editingId !== null ? 'Lưu' : 'Tạo mã'}</button>
+          {editingId !== null && <button type="button" className="btn btn-outline-secondary" onClick={cancelEdit}>Hủy</button>}
+        </div>
       </div></form>
-      <div className="card border-0 shadow-sm"><table className="table mb-0">
+      <div className="card border-0 shadow-sm"><table className="table align-middle mb-0">
         <thead><tr><th>Mã</th><th>Loại</th><th>Giá trị</th><th>Hiệu lực</th><th>Trạng thái</th><th /></tr></thead>
         <tbody>
           {promos.map((p) => (
@@ -122,6 +176,7 @@ export const AdminPromotionsPage: React.FC = () => {
               <td>{p.validFrom} → {p.validTo}</td>
               <td><span className={`badge ${p.active ? 'bg-success' : 'bg-secondary'}`}>{p.active ? 'Đang bật' : 'Tắt'}</span></td>
               <td className="text-end">
+                <button type="button" className="btn btn-outline-secondary btn-sm me-1" onClick={() => startEdit(p)}>Sửa</button>
                 <button type="button" className="btn btn-outline-primary btn-sm me-1" onClick={() => toggle(p.id)}>Bật/Tắt</button>
                 <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => remove(p.id)}>Xóa</button>
               </td>
@@ -160,7 +215,7 @@ export const AdminTestDrivesPage: React.FC = () => {
 
   return (
     <div className="container py-4">
-      <h1 className="h3 fw-bold mb-3">Quản lý Lịch lái thử (Cursor + Bridge)</h1>
+      <h1 className="h3 fw-bold mb-3">Quản lý Lịch lái thử</h1>
       {msg && <div className="alert alert-success">{msg}</div>}
       {err && <div className="alert alert-danger">{err}</div>}
       <div className="card border-0 shadow-sm"><table className="table align-middle mb-0">
@@ -224,7 +279,7 @@ export const AdminUsersPage: React.FC = () => {
 
   return (
     <div className="container py-4">
-      <h1 className="h3 fw-bold mb-3">Quản lý Tài khoản &amp; Phân quyền RBAC</h1>
+      <h1 className="h3 fw-bold mb-3">Quản lý Tài khoản &amp; Phân quyền</h1>
       {msg && <div className="alert alert-success">{msg}</div>}
       {err && <div className="alert alert-danger">{err}</div>}
       <div className="card border-0 shadow-sm"><table className="table align-middle mb-0">
@@ -273,7 +328,7 @@ export const AdminReportsPage: React.FC = () => {
   return (
     <div className="container py-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 fw-bold mb-0">Báo cáo quản trị (Template Method)</h1>
+        <h1 className="h3 fw-bold mb-0">Báo cáo quản trị</h1>
         <div className="d-flex gap-2">
           <button type="button" className={`btn btn-sm ${type === 'revenue' ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setType('revenue')}>Doanh thu</button>
           <button type="button" className={`btn btn-sm ${type === 'inventory' ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setType('inventory')}>Tồn kho</button>

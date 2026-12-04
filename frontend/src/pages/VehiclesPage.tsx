@@ -14,8 +14,12 @@ interface FiltersData {
 export const VehiclesPage: React.FC = () => {
   const [filtersMeta, setFiltersMeta] = useState<FiltersData | null>(null);
   const [items, setItems] = useState<VehicleSummary[]>([]);
-  const [nextCursor, setNextCursor] = useState<number | null>(null);
   const [hasNext, setHasNext] = useState(false);
+  const [paginatedMode, setPaginatedMode] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [cursorsByPage, setCursorsByPage] = useState<Record<number, number | null>>({ 1: null });
+  const [totalKnownPages, setTotalKnownPages] = useState(1);
+  const [hasMoreBeyondKnown, setHasMoreBeyondKnown] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -34,42 +38,111 @@ export const VehiclesPage: React.FC = () => {
     api.get<FiltersData>('/vehicles/filters').then((res) => setFiltersMeta(res.data));
     api.get<{ vehicles: VehicleDetail[] }>('/compare')
       .then((res) => setCompareVehicles(res.data.vehicles ?? []))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
-  const fetchVehicles = async (cursor: number | null, append: boolean, overrideCategory?: number | null) => {
-    if (append) setLoadingMore(true);
-    else setLoading(true);
+  const buildFilterParams = (cursor: number | null, limit: number, overrideCategory?: number | null) => {
+    const cat = overrideCategory !== undefined ? overrideCategory : categoryId;
+    const params: Record<string, string | number> = { limit };
+    if (cursor !== null) params.cursor = cursor;
+    if (keyword.trim()) params.keyword = keyword.trim();
+    if (vehicleType) params.vehicleType = vehicleType;
+    if (brandId) params.brandId = Number(brandId);
+    if (cat !== null) params.categoryId = cat;
+    if (minPrice) params.minPrice = Number(minPrice);
+    if (maxPrice) params.maxPrice = Number(maxPrice);
+    if (color) params.color = color;
+    return params;
+  };
 
+  const fetchInitialPreview = async (overrideCategory?: number | null) => {
+    setLoading(true);
+    setPaginatedMode(false);
+    setCurrentPage(1);
+    setCursorsByPage({ 1: null });
+    setTotalKnownPages(1);
+    setHasMoreBeyondKnown(false);
     try {
-      const cat = overrideCategory !== undefined ? overrideCategory : categoryId;
-      const params: Record<string, string | number> = { limit: 6 };
-      if (cursor !== null) params.cursor = cursor;
-      if (keyword.trim()) params.keyword = keyword.trim();
-      if (vehicleType) params.vehicleType = vehicleType;
-      if (brandId) params.brandId = Number(brandId);
-      if (cat !== null) params.categoryId = cat;
-      if (minPrice) params.minPrice = Number(minPrice);
-      if (maxPrice) params.maxPrice = Number(maxPrice);
-      if (color) params.color = color;
-
-      const res = await api.get<CursorPageDto<VehicleSummary>>('/vehicles', { params });
-      setItems((prev) => (append ? [...prev, ...res.data.items] : res.data.items));
-      setNextCursor(res.data.nextCursor);
+      const res = await api.get<CursorPageDto<VehicleSummary>>('/vehicles', {
+        params: buildFilterParams(null, 6, overrideCategory),
+      });
+      setItems(res.data.items);
       setHasNext(res.data.hasNext);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const discoverAheadCursors = async (
+    startPage: number,
+    startNextCursor: number | null,
+    baseCursors: Record<number, number | null>,
+    overrideCategory?: number | null
+  ) => {
+    const updatedCursors = { ...baseCursors };
+    let pageIdx = startPage;
+    let cursorToProbe = startNextCursor;
+    let hasMore = startNextCursor !== null;
+    const maxLookahead = startPage + 4;
+
+    while (hasMore && cursorToProbe !== null && pageIdx < maxLookahead) {
+      updatedCursors[pageIdx + 1] = cursorToProbe;
+      const probeRes = await api.get<CursorPageDto<VehicleSummary>>('/vehicles', {
+        params: buildFilterParams(cursorToProbe, 15, overrideCategory),
+      });
+      pageIdx += 1;
+      hasMore = probeRes.data.hasNext && probeRes.data.nextCursor !== null;
+      cursorToProbe = probeRes.data.nextCursor;
+    }
+    if (hasMore && cursorToProbe !== null) {
+      updatedCursors[pageIdx + 1] = cursorToProbe;
+    }
+
+    setCursorsByPage(updatedCursors);
+    setTotalKnownPages(pageIdx);
+    setHasMoreBeyondKnown(hasMore);
+  };
+
+  const loadPagedVehicles = async (page: number, cursorsMap = cursorsByPage, overrideCategory?: number | null) => {
+    const cursor = cursorsMap[page] ?? null;
+    setLoadingMore(true);
+    try {
+      const res = await api.get<CursorPageDto<VehicleSummary>>('/vehicles', {
+        params: buildFilterParams(cursor, 15, overrideCategory),
+      });
+      setItems(res.data.items);
+      setCurrentPage(page);
+      setHasNext(res.data.hasNext);
+
+      const nextMap = { ...cursorsMap, [page]: cursor };
+      if (res.data.hasNext && res.data.nextCursor !== null) {
+        nextMap[page + 1] = res.data.nextCursor;
+        await discoverAheadCursors(page, res.data.nextCursor, nextMap, overrideCategory);
+      } else {
+        setCursorsByPage(nextMap);
+        setTotalKnownPages(Math.max(page, totalKnownPages));
+        setHasMoreBeyondKnown(false);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
       setLoadingMore(false);
     }
   };
 
+  const handleLoadMoreFirstTime = async () => {
+    setPaginatedMode(true);
+    const freshCursors: Record<number, number | null> = { 1: null };
+    setCursorsByPage(freshCursors);
+    await loadPagedVehicles(1, freshCursors);
+  };
+
   useEffect(() => {
-    fetchVehicles(null, false);
+    fetchInitialPreview();
   }, [categoryId]);
 
   const handleFilterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchVehicles(null, false);
+    fetchInitialPreview();
   };
 
   const handleReset = () => {
@@ -80,7 +153,7 @@ export const VehiclesPage: React.FC = () => {
     setMinPrice('');
     setMaxPrice('');
     setColor('');
-    setTimeout(() => fetchVehicles(null, false, null), 0);
+    setTimeout(() => fetchInitialPreview(null), 0);
   };
 
   const handleCompare = async (id: number) => {
@@ -138,7 +211,7 @@ export const VehiclesPage: React.FC = () => {
       <div className="row g-4">
         <aside className="col-lg-3">
           <div className="card border-0 shadow-sm">
-            <div className="card-header bg-white fw-bold">Cây danh mục (Composite)</div>
+            <div className="card-header bg-white fw-bold">Danh mục xe</div>
             <div className="card-body p-2">
               {filtersMeta ? (
                 <CategoryTree node={filtersMeta.categoryTree} selectedId={categoryId} onSelect={setCategoryId} />
@@ -207,7 +280,7 @@ export const VehiclesPage: React.FC = () => {
             <>
               <div className="row g-3">
                 {items.map((v) => (
-                  <div className="col-sm-6 col-xl-4" key={v.id}>
+                  <div className="col-sm-6 col-lg-4" key={v.id}>
                     <div className="card h-100 border-0 shadow-sm">
                       <Link to={`/vehicles/${v.id}`}>
                         <img src={v.imageUrl} alt={v.name} className="card-img-top vehicle-card-img p-2" />
@@ -241,17 +314,88 @@ export const VehiclesPage: React.FC = () => {
                 ))}
               </div>
 
-              {hasNext && (
+              {!paginatedMode && hasNext && (
                 <div className="text-center mt-4">
                   <button
                     type="button"
                     disabled={loadingMore}
                     className="btn btn-outline-primary"
-                    onClick={() => fetchVehicles(nextCursor, true)}
+                    onClick={handleLoadMoreFirstTime}
                   >
-                    {loadingMore ? 'Đang tải...' : 'Tải thêm xe (Cursor Pagination)'}
+                    {loadingMore ? 'Đang tải...' : 'Tải thêm xe'}
                   </button>
                 </div>
+              )}
+
+              {paginatedMode && (
+                <nav aria-label="Phân trang danh mục xe" className="d-flex justify-content-center mt-4">
+                  <ul className="motoshop-pagination mb-0">
+                    <li>
+                      <button
+                        type="button"
+                        className="page-circle"
+                        aria-label="Trang đầu"
+                        disabled={loadingMore || currentPage === 1}
+                        onClick={() => loadPagedVehicles(1)}
+                      >
+                        &laquo;
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className="page-circle"
+                        aria-label="Trang trước"
+                        disabled={loadingMore || currentPage === 1}
+                        onClick={() => loadPagedVehicles(currentPage - 1)}
+                      >
+                        &lsaquo;
+                      </button>
+                    </li>
+
+                    {(() => {
+                      const start = Math.max(1, Math.min(currentPage - 2, totalKnownPages - 4));
+                      const end = Math.min(totalKnownPages, start + 4);
+                      const pages: number[] = [];
+                      for (let p = start; p <= end; p++) pages.push(p);
+                      return pages.map((p) => (
+                        <li key={p}>
+                          <button
+                            type="button"
+                            disabled={loadingMore}
+                            className={`page-circle ${p === currentPage ? 'active' : ''}`}
+                            onClick={() => loadPagedVehicles(p)}
+                          >
+                            {p}
+                          </button>
+                        </li>
+                      ));
+                    })()}
+
+                    <li>
+                      <button
+                        type="button"
+                        className="page-circle"
+                        aria-label="Trang sau"
+                        disabled={loadingMore || (currentPage >= totalKnownPages && !hasMoreBeyondKnown)}
+                        onClick={() => loadPagedVehicles(currentPage + 1)}
+                      >
+                        &rsaquo;
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className="page-circle"
+                        aria-label="Trang cuối"
+                        disabled={loadingMore || (currentPage === totalKnownPages && !hasMoreBeyondKnown)}
+                        onClick={() => loadPagedVehicles(hasMoreBeyondKnown ? totalKnownPages + 1 : totalKnownPages)}
+                      >
+                        &raquo;
+                      </button>
+                    </li>
+                  </ul>
+                </nav>
               )}
             </>
           )}

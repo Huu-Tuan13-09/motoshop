@@ -1,5 +1,5 @@
 import React from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -9,6 +9,7 @@ import { VehicleDetailPage } from './pages/VehicleDetailPage';
 import { ComparePage } from './pages/ComparePage';
 import { QuotePage } from './pages/QuotePage';
 import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage } from './pages/AuthPages';
+import { ProfilePage } from './pages/ProfilePage';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage, PaymentReturnPage } from './pages/CheckoutPage';
 import { OrdersPage, OrderDetailPage } from './pages/OrdersPage';
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/orders/:id" element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
           <Route path="/test-drive" element={<ProtectedRoute><TestDrivePage /></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 
           <Route path="/admin" element={<ProtectedRoute roles={['STAFF', 'ADMIN']}><AdminDashboardPage /></ProtectedRoute>} />
           <Route path="/admin/orders" element={<ProtectedRoute roles={['STAFF', 'ADMIN']}><AdminOrdersPage /></ProtectedRoute>} />
@@ -64,6 +66,16 @@ export default function App() {
           <Route path="/admin/action-log" element={<ProtectedRoute roles={['ADMIN']}><AdminActionLogPage /></ProtectedRoute>} />
           <Route path="/admin/users" element={<ProtectedRoute roles={['ADMIN']}><AdminUsersPage /></ProtectedRoute>} />
           <Route path="/admin/reports" element={<ProtectedRoute roles={['ADMIN']}><AdminReportsPage /></ProtectedRoute>} />
+          <Route
+            path="*"
+            element={
+              <div className="container py-5 text-center">
+                <h1 className="h3 fw-bold mb-2">404 — Không tìm thấy trang</h1>
+                <p className="text-muted mb-3">Đường dẫn bạn truy cập không tồn tại hoặc đã thay đổi.</p>
+                <Link to="/" className="btn btn-primary">Quay về trang chủ</Link>
+              </div>
+            }
+          />
         </Routes>
       </main>
       <Footer />

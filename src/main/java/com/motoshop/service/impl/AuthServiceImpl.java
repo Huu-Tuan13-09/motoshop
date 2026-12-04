@@ -2,10 +2,12 @@ package com.motoshop.service.impl;
 
 import com.motoshop.config.JwtService;
 import com.motoshop.dto.AuthResponse;
+import com.motoshop.dto.ChangePasswordRequest;
 import com.motoshop.dto.ForgotPasswordRequest;
 import com.motoshop.dto.LoginRequest;
 import com.motoshop.dto.RegisterRequest;
 import com.motoshop.dto.ResetPasswordRequest;
+import com.motoshop.dto.UpdateProfileRequest;
 import com.motoshop.dto.UserDto;
 import com.motoshop.exception.DuplicateEmailException;
 import com.motoshop.exception.ResourceNotFoundException;
@@ -121,6 +123,31 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(email.trim().toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản."));
         return toDto(user);
+    }
+
+    @Override
+    @Transactional
+    public UserDto updateProfile(String email, UpdateProfileRequest request) {
+        User user = userRepository.findByEmail(email.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản."));
+        user.setFullName(request.fullName().trim());
+        user.setPhone(request.phone().trim());
+        return toDto(userRepository.save(user));
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(String email, ChangePasswordRequest request) {
+        if (!request.newPassword().equals(request.confirmPassword())) {
+            throw new IllegalArgumentException("Mật khẩu xác nhận không khớp.");
+        }
+        User user = userRepository.findByEmail(email.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản."));
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không đúng.");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
     }
 
     @Override

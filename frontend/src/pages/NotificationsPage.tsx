@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, extractErrorMessage } from '../api/client';
 import { CursorPageDto, NotificationItem } from '../types';
 
 export const NotificationsPage: React.FC = () => {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [nextCursor, setNextCursor] = useState<number | null>(null);
   const [hasNext, setHasNext] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const load = (cursor: number | null, append: boolean) => {
+    setError(null);
     api.get<CursorPageDto<NotificationItem>>('/notifications', { params: { cursor, limit: 15 } }).then((res) => {
       setItems((prev) => (append ? [...prev, ...res.data.items] : res.data.items));
       setNextCursor(res.data.nextCursor);
       setHasNext(res.data.hasNext);
-    });
+    }).catch((err) => setError(extractErrorMessage(err)));
   };
 
   useEffect(() => {
@@ -20,21 +22,32 @@ export const NotificationsPage: React.FC = () => {
   }, []);
 
   const markRead = async (id: number) => {
-    await api.post(`/notifications/${id}/read`);
-    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    setError(null);
+    try {
+      await api.post(`/notifications/${id}/read`);
+      setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    }
   };
 
   const markAllRead = async () => {
-    await api.post('/notifications/read-all');
-    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
+    setError(null);
+    try {
+      await api.post('/notifications/read-all');
+      setItems((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    }
   };
 
   return (
     <div className="container py-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 fw-bold mb-0">Thông báo hệ thống (Bridge + Observer)</h1>
+        <h1 className="h3 fw-bold mb-0">Thông báo hệ thống</h1>
         <button type="button" className="btn btn-outline-primary btn-sm" onClick={markAllRead}>Đánh dấu tất cả đã đọc</button>
       </div>
+      {error && <div className="alert alert-danger">{error}</div>}
 
       <div className="list-group shadow-sm">
         {items.map((n) => (

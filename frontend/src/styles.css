@@ -13,3 +13,109 @@ body {
   object-fit: contain;
   background-color: #f8fafc;
 }
+
+.motoshop-navbar .nav-link {
+  white-space: nowrap;
+}
+
+.motoshop-navbar .dropdown-menu {
+  min-width: 220px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.motoshop-navbar .dropdown-item {
+  font-size: 0.92rem;
+  padding: 0.5rem 0.9rem;
+}
+
+.btn-view-all-cta {
+  background-color: #f37b1d;
+  border: 1px solid #e56d10;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.6rem 1.75rem;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+  transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-view-all-cta:hover,
+.btn-view-all-cta:focus {
+  background-color: #df690e;
+  border-color: #cc5d09;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.motoshop-pagination {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
+}
+
+.motoshop-pagination .page-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.motoshop-pagination .page-circle:hover:not(:disabled):not(.active) {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.motoshop-pagination .page-circle.active {
+  background-color: #f37b1d;
+  border-color: #f37b1d;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(243, 123, 29, 0.35);
+}
+
+.motoshop-pagination .page-circle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-shopee-outline {
+  color: #ee4d2d;
+  background-color: rgba(238, 77, 45, 0.08);
+  border: 1px solid #ee4d2d;
+  font-weight: 500;
+}
+
+.btn-shopee-outline:hover:not(:disabled),
+.btn-shopee-outline:focus {
+  color: #ee4d2d;
+  background-color: rgba(238, 77, 45, 0.16);
+  border-color: #d73211;
+}
+
+.btn-shopee-solid {
+  color: #ffffff;
+  background-color: #ee4d2d;
+  border: 1px solid #ee4d2d;
+  font-weight: 600;
+}
+
+.btn-shopee-solid:hover,
+.btn-shopee-solid:focus {
+  color: #ffffff;
+  background-color: #d73211;
+  border-color: #c52a0c;
+}

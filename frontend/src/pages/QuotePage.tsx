@@ -124,7 +124,7 @@ export const QuotePage: React.FC = () => {
 
   return (
     <div className="container py-4">
-      <h1 className="h3 fw-bold mb-3">Tính giá lăn bánh (Decorator) &amp; Trả góp (Strategy)</h1>
+      <h1 className="h3 fw-bold mb-3">Tính giá lăn bánh &amp; Trả góp</h1>
       {error && <div className="alert alert-danger">{error}</div>}
 
       <div className="row g-4">

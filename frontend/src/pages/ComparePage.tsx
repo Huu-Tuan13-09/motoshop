@@ -65,7 +65,6 @@ export const ComparePage: React.FC = () => {
       <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
           <h1 className="h3 fw-bold mb-0">So sánh xe máy (tối đa {maxCount} xe)</h1>
-          <small className="text-muted">Lưu qua Spring Session</small>
         </div>
         <div className="d-flex gap-2">
           <Link to="/vehicles" className="btn btn-outline-primary btn-sm">+ Thêm xe để so sánh</Link>
