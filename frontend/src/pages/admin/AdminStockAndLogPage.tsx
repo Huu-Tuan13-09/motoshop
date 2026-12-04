@@ -65,9 +65,18 @@ export const AdminStockPage: React.FC = () => {
     } catch (error) { setErr(extractErrorMessage(error)); }
   };
 
+  const changeStatus = async (vehicleId: number, status: VehicleStatus) => {
+    setMsg(null); setErr(null);
+    try {
+      const res = await api.patch<{ message: string }>(`/admin/stock/vehicles/${vehicleId}/status`, { status });
+      setMsg(res.data.message);
+      load(null, false);
+    } catch (error) { setErr(extractErrorMessage(error)); }
+  };
+
   return (
     <div className="container py-4">
-      <h1 className="h3 fw-bold mb-3">Điều chỉnh Kho &amp; Giá nhanh (Command Pattern)</h1>
+      <h1 className="h3 fw-bold mb-3">Điều chỉnh Kho &amp; Giá nhanh</h1>
       {msg && <div className="alert alert-success">{msg}</div>}
       {err && <div className="alert alert-danger">{err}</div>}
 
@@ -75,13 +84,25 @@ export const AdminStockPage: React.FC = () => {
         <div className="table-responsive">
           <table className="table align-middle mb-0">
             <thead className="table-light">
-              <tr><th>SKU</th><th>Mẫu xe / Màu</th><th>Giá cơ bản</th><th>Tồn kho</th></tr>
+              <tr><th>SKU</th><th>Mẫu xe / Màu</th><th>Trạng thái xe</th><th>Giá cơ bản</th><th>Tồn kho</th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.variantId} className={r.lowStock ? 'table-warning' : ''}>
                   <td><code>{r.sku}</code></td>
-                  <td><strong>{r.vehicleName}</strong><div className="small text-muted">{r.colorName} • {r.vehicleStatusLabel}</div></td>
+                  <td><strong>{r.vehicleName}</strong><div className="small text-muted">{r.colorName}</div></td>
+                  <td>
+                    <select
+                      className="form-select form-select-sm w-auto"
+                      value={r.vehicleStatus}
+                      onChange={(e) => changeStatus(r.vehicleId, e.target.value as VehicleStatus)}
+                    >
+                      <option value="ACTIVE">Đang bán</option>
+                      <option value="HIDDEN">Tạm ẩn</option>
+                      <option value="DRAFT">Nháp</option>
+                      <option value="DISCONTINUED">Ngừng bán</option>
+                    </select>
+                  </td>
                   <td>
                     <div className="input-group input-group-sm" style={{ maxWidth: 230 }}>
                       <input
@@ -148,10 +169,19 @@ export const AdminActionLogPage: React.FC = () => {
     } catch (error) { setErr(extractErrorMessage(error)); }
   };
 
+  const undoById = async (id: number) => {
+    setMsg(null); setErr(null);
+    try {
+      const res = await api.post<{ message: string }>(`/admin/action-logs/${id}/undo`);
+      setMsg(res.data.message);
+      load(null, false);
+    } catch (error) { setErr(extractErrorMessage(error)); }
+  };
+
   return (
     <div className="container py-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 fw-bold mb-0">Nhật ký Command &amp; Hoàn tác (LIFO)</h1>
+        <h1 className="h3 fw-bold mb-0">Nhật ký thao tác &amp; Hoàn tác</h1>
         <button type="button" className="btn btn-warning btn-sm" onClick={undoLatest}>Hoàn tác lệnh gần nhất</button>
       </div>
       {msg && <div className="alert alert-success">{msg}</div>}
@@ -160,7 +190,7 @@ export const AdminActionLogPage: React.FC = () => {
       <div className="card border-0 shadow-sm">
         <div className="table-responsive">
           <table className="table align-middle mb-0">
-            <thead className="table-light"><tr><th>ID</th><th>Admin</th><th>Loại lệnh</th><th>Mô tả</th><th>Thời gian</th><th>Trạng thái</th></tr></thead>
+            <thead className="table-light"><tr><th>ID</th><th>Admin</th><th>Loại lệnh</th><th>Mô tả</th><th>Thời gian</th><th>Trạng thái</th><th /></tr></thead>
             <tbody>
               {logs.map((l) => (
                 <tr key={l.id}>
@@ -170,6 +200,11 @@ export const AdminActionLogPage: React.FC = () => {
                   <td>{l.description}</td>
                   <td>{new Date(l.executedAt).toLocaleString('vi-VN')}</td>
                   <td>{l.undone ? <span className="badge bg-secondary">Đã hoàn tác</span> : <span className="badge bg-success">Hiệu lực</span>}</td>
+                  <td className="text-end">
+                    {!l.undone && (
+                      <button type="button" className="btn btn-outline-warning btn-sm" onClick={() => undoById(l.id)}>Hoàn tác</button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

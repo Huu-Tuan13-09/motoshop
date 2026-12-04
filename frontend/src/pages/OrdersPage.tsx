@@ -139,7 +139,7 @@ export const OrderDetailPage: React.FC = () => {
           </div>
 
           <div className="card border-0 shadow-sm">
-            <div className="card-header bg-white fw-bold">Lịch sử trạng thái (State + Observer)</div>
+            <div className="card-header bg-white fw-bold">Lịch sử trạng thái đơn hàng</div>
             <ul className="list-group list-group-flush">
               {order.histories.map((h, i) => (
                 <li key={i} className="list-group-item d-flex justify-content-between">
@@ -154,7 +154,22 @@ export const OrderDetailPage: React.FC = () => {
         <div className="col-lg-4">
           <div className="card border-0 shadow-sm mb-3">
             <div className="card-body">
-              <h5 className="fw-bold">Thông tin thanh toán</h5>
+              <h5 className="fw-bold">Thông tin đơn hàng &amp; thanh toán</h5>
+              <div className="mb-1"><strong>Khách hàng:</strong> {order.customerName} ({order.customerPhone})</div>
+              <div className="mb-1"><strong>Tỉnh/Thành ĐK:</strong> {order.province}</div>
+              {order.insuranceName && <div className="mb-1"><strong>Bảo hiểm:</strong> {order.insuranceName}</div>}
+              {order.promotionCode && <div className="mb-1"><strong>Mã giảm giá:</strong> <code>{order.promotionCode}</code></div>}
+              {order.accessories.length > 0 && (
+                <div className="mb-2">
+                  <strong>Phụ kiện kèm:</strong>
+                  <ul className="mb-0 ps-3 small text-muted">
+                    {order.accessories.map((acc, idx) => (
+                      <li key={idx}>{acc.name} ({formatCurrency(acc.price)})</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <hr className="my-2" />
               <div className="mb-1"><strong>Phương thức:</strong> {order.paymentMethodLabel}</div>
               <div className="mb-1"><strong>Tiền cọc:</strong> {formatCurrency(order.depositAmount)}</div>
               <div className="mb-3"><strong>Tổng giá:</strong> <span className="text-danger fw-bold">{formatCurrency(order.totalPrice)}</span></div>

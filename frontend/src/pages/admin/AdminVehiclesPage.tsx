@@ -63,7 +63,7 @@ export const AdminVehiclesPage: React.FC = () => {
   return (
     <div className="container py-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 fw-bold mb-0">Quản lý Xe (Factory Method, Prototype &amp; Soft-Delete)</h1>
+        <h1 className="h3 fw-bold mb-0">Quản lý Xe</h1>
         <Link to="/admin/vehicles/new" className="btn btn-primary btn-sm">+ Thêm xe mới</Link>
       </div>
       {msg && <div className="alert alert-success">{msg}</div>}
@@ -194,8 +194,13 @@ export const AdminVehicleFormPage: React.FC = () => {
   };
 
   const handleDeleteVariant = async (variantId: number) => {
-    await api.delete(`/admin/vehicles/${id}/variants/${variantId}`);
-    loadEdit();
+    setErr(null);
+    try {
+      await api.delete(`/admin/vehicles/${id}/variants/${variantId}`);
+      loadEdit();
+    } catch (error) {
+      setErr(extractErrorMessage(error));
+    }
   };
 
   if (!options) return <div className="container py-5 text-center"><div className="spinner-border" /></div>;
@@ -203,7 +208,7 @@ export const AdminVehicleFormPage: React.FC = () => {
   return (
     <div className="container py-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 fw-bold mb-0">{isEdit ? `Chỉnh sửa xe #${id}` : 'Thêm mẫu xe mới (Factory Method)'}</h1>
+        <h1 className="h3 fw-bold mb-0">{isEdit ? `Chỉnh sửa xe #${id}` : 'Thêm mẫu xe mới'}</h1>
         <Link to="/admin/vehicles" className="btn btn-outline-secondary btn-sm">← Quay lại</Link>
       </div>
       {msg && <div className="alert alert-success">{msg}</div>}

@@ -115,7 +115,7 @@ public class SecurityConfig {
                             "/img/**",
                             "/image/**"
                     ).permitAll()
-                    .requestMatchers("/api/v1/auth/me").authenticated()
+                    .requestMatchers("/api/v1/auth/me", "/api/v1/auth/change-password").authenticated()
                     .requestMatchers("/api/v1/checkout/**", "/api/v1/orders/**", "/api/v1/test-drives/**", "/api/v1/notifications/**")
                         .hasAnyRole("CUSTOMER", "STAFF", "ADMIN")
                     .requestMatchers("/api/v1/admin/dashboard", "/api/v1/admin/orders/**", "/api/v1/admin/test-drives/**")

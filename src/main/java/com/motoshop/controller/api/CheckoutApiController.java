@@ -82,7 +82,7 @@ public class CheckoutApiController {
         );
 
         OrderConfirmationDto confirmation = checkoutFacade.placeOrder(request);
-        if (usedSessionCart && session != null) {
+        if (session != null) {
             session.removeAttribute(CartApiController.SESSION_CART_KEY);
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(confirmation);

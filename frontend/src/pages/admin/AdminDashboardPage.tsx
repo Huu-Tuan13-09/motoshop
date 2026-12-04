@@ -38,14 +38,14 @@ export const AdminDashboardPage: React.FC = () => {
       <div className="row g-3">
         <div className="col-md-4">
           <div className="card h-100 border-0 shadow-sm"><div className="card-body">
-            <h5>Quản lý Đơn hàng (State)</h5>
+            <h5>Quản lý Đơn hàng</h5>
             <p className="text-muted small">Xác nhận, nhận cọc, sẵn sàng giao, giao xe hoặc hủy đơn.</p>
             <Link to="/admin/orders" className="btn btn-primary btn-sm">Mở quản lý đơn</Link>
           </div></div>
         </div>
         <div className="col-md-4">
           <div className="card h-100 border-0 shadow-sm"><div className="card-body">
-            <h5>Quản lý Lịch lái thử (Bridge)</h5>
+            <h5>Quản lý Lịch lái thử</h5>
             <p className="text-muted small">Xác nhận / hoàn thành lịch lái thử và tự động gửi thông báo.</p>
             <Link to="/admin/test-drives" className="btn btn-primary btn-sm">Mở lịch lái thử</Link>
           </div></div>
@@ -54,31 +54,31 @@ export const AdminDashboardPage: React.FC = () => {
           <>
             <div className="col-md-4">
               <div className="card h-100 border-0 shadow-sm"><div className="card-body">
-                <h5>Quản lý Xe (Factory / Prototype)</h5>
-                <p className="text-muted small">Thêm xe số/xe ga, nhân bản bản sao, thêm biến thể và xóa mềm.</p>
+                <h5>Quản lý Xe</h5>
+                <p className="text-muted small">Thêm xe số/xe ga, nhân bản mẫu xe, thêm phiên bản màu và ngừng bán.</p>
                 <Link to="/admin/vehicles" className="btn btn-primary btn-sm">Mở quản lý xe</Link>
               </div></div>
             </div>
             <div className="col-md-4">
               <div className="card h-100 border-0 shadow-sm"><div className="card-body">
-                <h5>Kho &amp; Giá nhanh (Command)</h5>
-                <p className="text-muted small">Điều chỉnh giá bán, tồn kho, trạng thái và hoàn tác LIFO.</p>
+                <h5>Kho &amp; Giá nhanh</h5>
+                <p className="text-muted small">Điều chỉnh giá bán, tồn kho, trạng thái và hoàn tác thao tác.</p>
                 <Link to="/admin/stock" className="btn btn-outline-primary btn-sm me-2">Kho &amp; Giá</Link>
-                <Link to="/admin/action-log" className="btn btn-outline-secondary btn-sm">Nhật ký Undo</Link>
+                <Link to="/admin/action-log" className="btn btn-outline-secondary btn-sm">Nhật ký thao tác</Link>
               </div></div>
             </div>
             <div className="col-md-4">
               <div className="card h-100 border-0 shadow-sm"><div className="card-body">
                 <h5>Danh mục &amp; Khuyến mãi</h5>
-                <p className="text-muted small">Quản lý cây danh mục và mã giảm giá có giới hạn lượt dùng.</p>
+                <p className="text-muted small">Quản lý cây danh mục và mã giảm giá có thời hạn hiệu lực.</p>
                 <Link to="/admin/categories" className="btn btn-outline-primary btn-sm me-2">Danh mục</Link>
                 <Link to="/admin/promotions" className="btn btn-outline-secondary btn-sm">Khuyến mãi</Link>
               </div></div>
             </div>
             <div className="col-md-4">
               <div className="card h-100 border-0 shadow-sm"><div className="card-body">
-                <h5>Báo cáo (Template) &amp; RBAC</h5>
-                <p className="text-muted small">Xem báo cáo Doanh thu, Tồn kho, Xe bán chạy (CSV) và phân quyền.</p>
+                <h5>Báo cáo &amp; Tài khoản</h5>
+                <p className="text-muted small">Xem báo cáo Doanh thu, Tồn kho, Xe bán chạy (xuất CSV) và phân quyền.</p>
                 <Link to="/admin/reports" className="btn btn-outline-primary btn-sm me-2">Báo cáo</Link>
                 <Link to="/admin/users" className="btn btn-outline-secondary btn-sm">Tài khoản</Link>
               </div></div>

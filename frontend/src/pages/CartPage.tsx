@@ -1,68 +1,64 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { api, extractErrorMessage, formatCurrency } from '../api/client';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { extractErrorMessage, formatCurrency } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { CartItem } from '../types';
+import { useCart } from '../context/CartContext';
 
 export const CartPage: React.FC = () => {
   const { user } = useAuth();
+  const { items, subtotal, loading, refreshCart, updateCartQty, removeFromCart, clearCart } = useCart();
   const navigate = useNavigate();
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [subtotal, setSubtotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const addedMessage = (location.state as { addedMessage?: string } | null)?.addedMessage ?? null;
   const [error, setError] = useState<string | null>(null);
 
-  const loadCart = () => {
-    setLoading(true);
-    api.get<{ items: CartItem[]; subtotal: number }>('/cart')
-      .then((res) => {
-        setItems(res.data.items);
-        setSubtotal(res.data.subtotal);
-      })
-      .finally(() => setLoading(false));
-  };
-
   useEffect(() => {
-    loadCart();
-  }, []);
+    refreshCart().catch((err) => setError(extractErrorMessage(err)));
+  }, [refreshCart]);
 
-  const updateQty = async (variantId: number, quantity: number) => {
+  const handleUpdateQty = async (variantId: number, quantity: number) => {
     setError(null);
     try {
-      const res = await api.put<{ items: CartItem[]; subtotal: number }>(`/cart/items/${variantId}`, { quantity });
-      setItems(res.data.items);
-      setSubtotal(res.data.subtotal);
+      await updateCartQty(variantId, quantity);
     } catch (err) {
       setError(extractErrorMessage(err));
     }
   };
 
-  const removeItem = async (variantId: number) => {
-    const res = await api.delete<{ items: CartItem[]; subtotal: number }>(`/cart/items/${variantId}`);
-    setItems(res.data.items);
-    setSubtotal(res.data.subtotal);
+  const handleRemoveItem = async (variantId: number) => {
+    setError(null);
+    try {
+      await removeFromCart(variantId);
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    }
   };
 
-  const clearCart = async () => {
-    await api.delete('/cart');
-    setItems([]);
-    setSubtotal(0);
+  const handleClearCart = async () => {
+    setError(null);
+    try {
+      await clearCart();
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    }
   };
 
-  if (loading) return <div className="container py-5 text-center"><div className="spinner-border" /></div>;
+  if (loading && items.length === 0) {
+    return <div className="container py-5 text-center"><div className="spinner-border" /></div>;
+  }
 
   return (
     <div className="container py-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <div>
           <h1 className="h3 fw-bold mb-0">Giỏ hàng của bạn</h1>
-          <small className="text-muted">Lưu trữ phân tán qua Spring Session</small>
         </div>
         {items.length > 0 && (
-          <button type="button" className="btn btn-outline-danger btn-sm" onClick={clearCart}>Xóa giỏ hàng</button>
+          <button type="button" className="btn btn-outline-danger btn-sm" onClick={handleClearCart}>Xóa giỏ hàng</button>
         )}
       </div>
 
+      {addedMessage && <div className="alert alert-success">{addedMessage}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
 
       {items.length === 0 ? (
@@ -92,27 +88,51 @@ export const CartPage: React.FC = () => {
                           <div className="d-flex align-items-center gap-2">
                             <img src={item.imageUrl} alt={item.vehicleName} style={{ width: 64, height: 48, objectFit: 'contain' }} />
                             <div>
-                              <div className="fw-bold">{item.vehicleName}</div>
+                              <Link to={`/vehicles/${item.vehicleId}`} className="fw-bold text-decoration-none text-dark">
+                                {item.vehicleName}
+                              </Link>
                               <div className="small text-muted">{item.colorName} • SKU: {item.sku}</div>
                             </div>
                           </div>
                         </td>
                         <td>{formatCurrency(item.unitPrice)}</td>
                         <td>
-                          <input
-                            type="number"
-                            min={1}
-                            max={item.availableStock}
-                            value={item.quantity}
-                            onChange={(e) => updateQty(item.variantId, Number(e.target.value))}
-                            className="form-control form-control-sm"
-                          />
+                          <div className="input-group input-group-sm" style={{ width: 112 }}>
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary"
+                              disabled={item.quantity <= 1}
+                              onClick={() => handleUpdateQty(item.variantId, item.quantity - 1)}
+                            >
+                              -
+                            </button>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={item.quantity}
+                              onChange={(e) => {
+                                const val = parseInt(e.target.value, 10);
+                                if (!Number.isNaN(val) && val >= 1) {
+                                  handleUpdateQty(item.variantId, val);
+                                }
+                              }}
+                              className="form-control text-center px-1"
+                            />
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary"
+                              disabled={item.quantity >= item.availableStock}
+                              onClick={() => handleUpdateQty(item.variantId, item.quantity + 1)}
+                            >
+                              +
+                            </button>
+                          </div>
                         </td>
                         <td className="text-end fw-semibold text-danger">
                           {formatCurrency(item.unitPrice * item.quantity)}
                         </td>
                         <td className="text-end">
-                          <button type="button" className="btn btn-link btn-sm text-danger" onClick={() => removeItem(item.variantId)}>Xóa</button>
+                          <button type="button" className="btn btn-link btn-sm text-danger" onClick={() => handleRemoveItem(item.variantId)}>Xóa</button>
                         </td>
                       </tr>
                     ))}

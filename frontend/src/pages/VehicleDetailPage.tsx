@@ -1,19 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ShoppingBag, ShoppingCart } from 'lucide-react';
 import { api, extractErrorMessage, formatCurrency } from '../api/client';
+import { useCart } from '../context/CartContext';
 import { VehicleDetail } from '../types';
 
 export const VehicleDetailPage: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { items: cartItems, totalQuantity, addToCart } = useCart();
   const [vehicle, setVehicle] = useState<VehicleDetail | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
-  const [quantity, setQuantity] = useState(1);
+  const [quantityInput, setQuantityInput] = useState('1');
+  const [addingCart, setAddingCart] = useState(false);
+  const [cartSuccess, setCartSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isCompareError, setIsCompareError] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
+    setCartSuccess(null);
+    setQuantityInput('1');
     api.get<VehicleDetail>(`/vehicles/${id}`)
       .then((res) => {
         setVehicle(res.data);
@@ -29,25 +38,69 @@ export const VehicleDetailPage: React.FC = () => {
   if (!vehicle) return <div className="container py-5"><div className="alert alert-danger">{error || 'Không tìm thấy xe'}</div></div>;
 
   const activeVariant = vehicle.variants.find((v) => v.id === selectedVariantId) ?? vehicle.variants[0];
+  const inCartQty = activeVariant
+    ? (cartItems.find((ci) => ci.variantId === activeVariant.id)?.quantity ?? 0)
+    : 0;
+  const maxAddableQty = activeVariant ? Math.max(0, activeVariant.stockQty - inCartQty) : 0;
+
+  const parsedQty = Math.max(1, parseInt(quantityInput, 10) || 1);
+
+  const handleQuantityChange = (raw: string) => {
+    if (raw === '' || /^\d+$/.test(raw)) {
+      setQuantityInput(raw);
+    }
+  };
+
+  const handleQuantityBlur = () => {
+    const val = parseInt(quantityInput, 10);
+    if (!val || val < 1) {
+      setQuantityInput('1');
+    } else if (maxAddableQty > 0 && val > maxAddableQty) {
+      setQuantityInput(String(maxAddableQty));
+    }
+  };
+
+  const stepQuantity = (delta: number) => {
+    const upper = Math.max(1, maxAddableQty);
+    const next = Math.max(1, Math.min(upper, parsedQty + delta));
+    setQuantityInput(String(next));
+  };
 
   const handleAddToCart = async () => {
-    if (!activeVariant) return;
+    if (!activeVariant || addingCart) return;
     setError(null);
+    setCartSuccess(null);
+    setIsCompareError(false);
+
+    if (maxAddableQty <= 0) {
+      setError(`Phiên bản ${activeVariant.colorName} đã có đủ ${inCartQty}/${activeVariant.stockQty} xe trong giỏ hàng.`);
+      return;
+    }
+
+    const safeQty = Math.max(1, Math.min(maxAddableQty, parsedQty));
+    setAddingCart(true);
     try {
-      await api.post('/cart/items', { variantId: activeVariant.id, quantity });
-      navigate('/cart');
+      await addToCart(activeVariant.id, safeQty);
+      setQuantityInput('1');
+      setCartSuccess(`Đã thêm ${safeQty} xe ${vehicle.name} (${activeVariant.colorName}) vào giỏ hàng.`);
     } catch (err) {
       setError(extractErrorMessage(err));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setAddingCart(false);
     }
   };
 
   const handleAddCompare = async () => {
     setError(null);
+    setIsCompareError(false);
     try {
       await api.post(`/compare/${vehicle.id}`);
       navigate('/compare');
     } catch (err) {
+      setIsCompareError(true);
       setError(extractErrorMessage(err));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -64,7 +117,9 @@ export const VehicleDetailPage: React.FC = () => {
       {error && (
         <div className="alert alert-danger d-flex justify-content-between align-items-center">
           <span>{error}</span>
-          <Link to="/compare" className="btn btn-sm btn-outline-danger ms-2">Xem bảng so sánh</Link>
+          {isCompareError && (
+            <Link to="/compare" className="btn btn-sm btn-outline-danger ms-2">Xem bảng so sánh</Link>
+          )}
         </div>
       )}
 
@@ -94,7 +149,12 @@ export const VehicleDetailPage: React.FC = () => {
                 <button
                   key={vv.id}
                   type="button"
-                  onClick={() => setSelectedVariantId(vv.id)}
+                  onClick={() => {
+                    setSelectedVariantId(vv.id);
+                    setQuantityInput('1');
+                    setCartSuccess(null);
+                    setError(null);
+                  }}
                   className={`btn btn-sm d-flex align-items-center gap-2 ${
                     vv.id === activeVariant?.id ? 'btn-primary' : 'btn-outline-secondary'
                   }`}
@@ -107,28 +167,70 @@ export const VehicleDetailPage: React.FC = () => {
             {activeVariant && (
               <div className="small text-muted mt-2">
                 SKU: <code>{activeVariant.sku}</code> • Tồn kho hiện tại: <strong>{activeVariant.stockQty}</strong> xe
+                {inCartQty > 0 && (
+                  <span className="ms-2 text-primary fw-semibold">(Trong giỏ: {inCartQty} xe)</span>
+                )}
               </div>
             )}
           </div>
 
+          {cartSuccess && (
+            <div className="alert alert-success py-2 px-3 mb-3 d-flex justify-content-between align-items-center">
+              <span>{cartSuccess}</span>
+              <Link to="/cart" className="btn btn-sm btn-success ms-2">Xem giỏ hàng</Link>
+            </div>
+          )}
+
           <div className="d-flex flex-wrap align-items-center gap-2 mb-4">
-            <input
-              type="number"
-              min={1}
-              max={activeVariant?.stockQty || 1}
-              value={quantity}
-              onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
-              className="form-control"
-              style={{ width: 90 }}
-            />
+            <div className="input-group" style={{ width: 130 }}>
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                disabled={maxAddableQty <= 0 || parsedQty <= 1}
+                onClick={() => stepQuantity(-1)}
+                aria-label="Giảm số lượng"
+              >
+                -
+              </button>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={quantityInput}
+                disabled={maxAddableQty <= 0}
+                onChange={(e) => handleQuantityChange(e.target.value)}
+                onBlur={handleQuantityBlur}
+                className="form-control text-center px-1"
+                aria-label="Số lượng"
+              />
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                disabled={maxAddableQty <= 0 || parsedQty >= maxAddableQty}
+                onClick={() => stepQuantity(1)}
+                aria-label="Tăng số lượng"
+              >
+                +
+              </button>
+            </div>
+
             <button
               type="button"
-              disabled={!activeVariant || activeVariant.stockQty <= 0}
+              disabled={!activeVariant || activeVariant.stockQty <= 0 || addingCart}
               onClick={handleAddToCart}
-              className="btn btn-primary"
+              className="btn btn-shopee-outline d-inline-flex align-items-center gap-2"
             >
-              Thêm vào giỏ hàng
+              <ShoppingCart size={16} />
+              <span>{addingCart ? 'Đang thêm...' : 'Thêm vào giỏ hàng'}</span>
             </button>
+
+            <Link
+              to="/cart"
+              className="btn btn-shopee-solid d-inline-flex align-items-center gap-2"
+            >
+              <ShoppingBag size={16} />
+              <span>Chuyển đến giỏ hàng{totalQuantity > 0 ? ` (${totalQuantity})` : ''}</span>
+            </Link>
+
             <Link
               to={`/quote?vehicleId=${vehicle.id}&variantId=${activeVariant?.id ?? ''}`}
               className="btn btn-outline-success"

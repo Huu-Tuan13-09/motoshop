@@ -14,6 +14,7 @@ interface AuthContextValue {
     confirmPassword: string;
   }) => Promise<UserDto>;
   logout: () => void;
+  updateUser: (nextUser: UserDto) => void;
   isStaffOrAdmin: boolean;
   isAdmin: boolean;
 }
@@ -75,11 +76,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
+  const updateUser = (nextUser: UserDto) => {
+    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+    setUser(nextUser);
+  };
+
   const isAdmin = user?.role === 'ADMIN';
   const isStaffOrAdmin = user?.role === 'ADMIN' || user?.role === 'STAFF';
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, isStaffOrAdmin, isAdmin }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser, isStaffOrAdmin, isAdmin }}>
       {children}
     </AuthContext.Provider>
   );

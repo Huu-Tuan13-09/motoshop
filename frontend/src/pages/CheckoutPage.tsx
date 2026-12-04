@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, extractErrorMessage, formatCurrency } from '../api/client';
+import { useCart } from '../context/CartContext';
 import { CartItem, OrderConfirmation, PaymentMethod } from '../types';
 
 interface CheckoutOptions {
@@ -12,16 +13,17 @@ interface CheckoutOptions {
 }
 
 const PAYMENT_LABELS: Record<PaymentMethod, string> = {
-  BANK_TRANSFER: 'Chuyển khoản ngân hàng (VietQR tự động đối soát Webhook)',
+  BANK_TRANSFER: 'Chuyển khoản ngân hàng (VietQR)',
   CASH_AT_STORE: 'Thanh toán trực tiếp tại cửa hàng MotoShop',
-  VNPAY: 'Cổng thanh toán VNPay (HMAC-SHA512 + IPN)',
-  MOMO: 'Ví điện tử MoMo (API v2 + IPN)',
+  VNPAY: 'Cổng thanh toán VNPay',
+  MOMO: 'Ví điện tử MoMo',
 };
 
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [subtotal, setSubtotal] = useState(0);
+  const { items: ctxItems, subtotal: ctxSubtotal, refreshCart, clearCart, clearLocalCart } = useCart();
+  const [items, setItems] = useState<CartItem[]>(ctxItems);
+  const [subtotal, setSubtotal] = useState(ctxSubtotal);
   const [options, setOptions] = useState<CheckoutOptions | null>(null);
   const [province, setProvince] = useState('HA_NOI');
   const [accessoryIds, setAccessoryIds] = useState<number[]>([]);
@@ -37,14 +39,14 @@ export const CheckoutPage: React.FC = () => {
 
   useEffect(() => {
     Promise.all([
-      api.get<{ items: CartItem[]; subtotal: number }>('/cart'),
+      refreshCart(),
       api.get<CheckoutOptions>('/checkout/options'),
-    ]).then(([cartRes, optRes]) => {
-      setItems(cartRes.data.items);
-      setSubtotal(cartRes.data.subtotal);
+    ]).then(([cartData, optRes]) => {
+      setItems(cartData.items);
+      setSubtotal(cartData.subtotal);
       setOptions(optRes.data);
-    });
-  }, []);
+    }).catch((err) => setError(extractErrorMessage(err)));
+  }, [refreshCart]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,6 +56,7 @@ export const CheckoutPage: React.FC = () => {
       const res = await api.post<OrderConfirmation>(
         '/checkout',
         {
+          items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
           province,
           accessoryIds,
           insuranceId,
@@ -65,6 +68,7 @@ export const CheckoutPage: React.FC = () => {
           headers: { 'Idempotency-Key': idempotencyKey },
         }
       );
+      await clearCart().catch(() => clearLocalCart());
       setConfirmation(res.data);
     } catch (err) {
       setError(extractErrorMessage(err));
@@ -130,7 +134,7 @@ export const CheckoutPage: React.FC = () => {
 
   return (
     <div className="container py-4">
-      <h1 className="h3 fw-bold mb-3">Thanh toán &amp; Đặt xe (CheckoutFacade)</h1>
+      <h1 className="h3 fw-bold mb-3">Thanh toán &amp; Đặt xe</h1>
       {error && <div className="alert alert-danger">{error}</div>}
 
       <div className="row g-4">
@@ -238,9 +242,6 @@ export const CheckoutPage: React.FC = () => {
                 <span>Tạm tính tiền xe:</span>
                 <span className="text-danger">{formatCurrency(subtotal)}</span>
               </div>
-              <small className="text-muted d-block mt-2">
-                Idempotency-Key: <code>{idempotencyKey}</code>
-              </small>
             </div>
           </div>
         </div>
@@ -262,7 +263,7 @@ export const PaymentReturnPage: React.FC = () => {
           {isSuccess ? 'Thanh toán thành công!' : 'Đã nhận phản hồi từ cổng thanh toán'}
         </h1>
         <p className="text-muted">
-          Hệ thống đang đồng bộ trạng thái giao dịch qua Webhook/IPN. Bạn có thể kiểm tra trạng thái mới nhất trong mục Đơn hàng.
+          Hệ thống đang cập nhật trạng thái giao dịch. Bạn có thể kiểm tra trạng thái mới nhất trong mục Đơn hàng.
         </p>
         <div className="d-flex justify-content-center gap-2">
           <Link to="/orders" className="btn btn-primary">Xem đơn hàng của tôi</Link>
