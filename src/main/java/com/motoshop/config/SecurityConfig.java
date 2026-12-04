@@ -31,7 +31,7 @@ public class SecurityConfig {
                 .requestMatchers(
                         "/", "/vehicles/**", "/compare/**", "/quote",
                         "/login", "/register", "/403", "/error",
-                        "/css/**", "/js/**", "/img/**", "/webjars/**",
+                        "/css/**", "/js/**", "/img/**", "/image/**", "/webjars/**",
                         "/h2-console/**"
                 ).permitAll()
                 // Khu vuc khach hang da dang nhap

@@ -109,7 +109,11 @@
 
                     <div class="col-md-6">
                         <label class="form-label">Đường dẫn ảnh (tùy chọn)</label>
-                        <input type="text" class="form-control" th:field="*{imageUrl}" placeholder="/img/placeholder-moto.svg">
+                        <input type="text" class="form-control" th:field="*{imageUrl}" placeholder="/img/vehicles/Honda_Wave_Alpha_110.png">
+                        <div th:if="${vehicleForm.imageUrl != null and !#strings.isEmpty(vehicleForm.imageUrl)}" class="mt-2">
+                            <img th:src="@{${vehicleForm.imageUrl}}" th:alt="${vehicleForm.name}"
+                                 class="img-thumbnail bg-light" style="max-height: 90px; object-fit: contain;">
+                        </div>
                     </div>
                     <div class="col-md-12">
                         <label class="form-label">Mô tả chi tiết</label>

@@ -131,60 +131,76 @@ WHERE NOT EXISTS (SELECT 1 FROM category WHERE name = 'Xe ga phổ thông SYM');
 
 -- 4. Mau xe (14 mau: 7 xe so, 7 xe ga)
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Honda Wave Alpha 110', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe số phổ thông Honda' LIMIT 1), 18500000, 110, '1.72 L/100km', 97, 769, '/img/placeholder-moto.svg', 'Mẫu xe số phổ thông tiết kiệm nhiên liệu, bền bỉ cho di chuyển hằng ngày.', 'ACTIVE', 4, 'Ly hợp tự động', NULL, NULL
+SELECT 'Honda Wave Alpha 110', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe số phổ thông Honda' LIMIT 1), 18500000, 110, '1.72 L/100km', 97, 769, '/img/vehicles/Honda_Wave_Alpha_110.png', 'Mẫu xe số phổ thông tiết kiệm nhiên liệu, bền bỉ cho di chuyển hằng ngày.', 'ACTIVE', 4, 'Ly hợp tự động', NULL, NULL
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Honda Wave Alpha 110');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Honda Future 125 FI', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe số phổ thông Honda' LIMIT 1), 31500000, 125, '1.47 L/100km', 104, 756, '/img/placeholder-moto.svg', 'Xe số cao cấp với hệ thống phun xăng điện tử PGM-FI và cốp rộng.', 'ACTIVE', 4, 'Ly hợp tự động', NULL, NULL
+SELECT 'Honda Future 125 FI', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe số phổ thông Honda' LIMIT 1), 31500000, 125, '1.47 L/100km', 104, 756, '/img/vehicles/Honda_Future_125_FI.png', 'Xe số cao cấp với hệ thống phun xăng điện tử PGM-FI và cốp rộng.', 'ACTIVE', 4, 'Ly hợp tự động', NULL, NULL
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Honda Future 125 FI');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Honda Winner X 150', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe côn tay Honda' LIMIT 1), 46000000, 150, '1.99 L/100km', 122, 795, '/img/placeholder-moto.svg', 'Xe côn tay thể thao 6 cấp số, trang bị phanh ABS an toàn.', 'ACTIVE', 6, 'Côn tay', NULL, NULL
+SELECT 'Honda Winner X 150', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe côn tay Honda' LIMIT 1), 46000000, 150, '1.99 L/100km', 122, 795, '/img/vehicles/Honda_Winner_X_150.webp', 'Xe côn tay thể thao 6 cấp số, trang bị phanh ABS an toàn.', 'ACTIVE', 6, 'Côn tay', NULL, NULL
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Honda Winner X 150');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Yamaha Sirius FI', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Yamaha' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe số phổ thông Yamaha' LIMIT 1), 21200000, 115, '1.65 L/100km', 98, 775, '/img/placeholder-moto.svg', 'Thiết kế gọn nhẹ, tăng tốc linh hoạt trong đô thị.', 'ACTIVE', 4, 'Ly hợp tự động', NULL, NULL
+SELECT 'Yamaha Sirius FI', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Yamaha' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe số phổ thông Yamaha' LIMIT 1), 21200000, 115, '1.65 L/100km', 98, 775, '/img/vehicles/Yamaha_Sirius_FI.webp', 'Thiết kế gọn nhẹ, tăng tốc linh hoạt trong đô thị.', 'ACTIVE', 4, 'Ly hợp tự động', NULL, NULL
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Yamaha Sirius FI');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Yamaha Exciter 155 VVA', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Yamaha' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe côn tay Yamaha' LIMIT 1), 48000000, 155, '2.09 L/100km', 121, 795, '/img/placeholder-moto.svg', 'Động cơ VVA van biến thiên mạnh mẽ, hộp số 6 cấp.', 'ACTIVE', 6, 'Côn tay', NULL, NULL
+SELECT 'Yamaha Exciter 155 VVA', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Yamaha' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe côn tay Yamaha' LIMIT 1), 48000000, 155, '2.09 L/100km', 121, 795, '/img/vehicles/Yamaha_Exciter_155_VVA.webp', 'Động cơ VVA van biến thiên mạnh mẽ, hộp số 6 cấp.', 'ACTIVE', 6, 'Côn tay', NULL, NULL
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Yamaha Exciter 155 VVA');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Suzuki Raider R150', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Suzuki' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe côn tay Suzuki' LIMIT 1), 49500000, 150, '2.10 L/100km', 109, 765, '/img/placeholder-moto.svg', 'Hyper-underbone DOHC 150cc tăng tốc vượt trội.', 'ACTIVE', 6, 'Côn tay', NULL, NULL
+SELECT 'Suzuki Raider R150', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'Suzuki' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe côn tay Suzuki' LIMIT 1), 49500000, 150, '2.10 L/100km', 109, 765, '/img/vehicles/Suzuki_Raider_R150.png', 'Hyper-underbone DOHC 150cc tăng tốc vượt trội.', 'ACTIVE', 6, 'Côn tay', NULL, NULL
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Suzuki Raider R150');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'SYM Elegant 110', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'SYM' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe số phổ thông SYM' LIMIT 1), 17200000, 110, '1.70 L/100km', 95, 760, '/img/placeholder-moto.svg', 'Xe số giá hợp lý, chi phí bảo dưỡng thấp.', 'ACTIVE', 4, 'Ly hợp tự động', NULL, NULL
+SELECT 'SYM Elegant 110', 'MOTORBIKE', (SELECT id FROM brand WHERE name = 'SYM' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe số phổ thông SYM' LIMIT 1), 17200000, 110, '1.70 L/100km', 95, 760, '/img/vehicles/SYM_Elegant_110.png', 'Xe số giá hợp lý, chi phí bảo dưỡng thấp.', 'ACTIVE', 4, 'Ly hợp tự động', NULL, NULL
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'SYM Elegant 110');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Honda Vision 110', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga đô thị Honda' LIMIT 1), 32000000, 110, '1.85 L/100km', 94, 761, '/img/placeholder-scooter.svg', 'Xe tay ga quốc dân gọn nhẹ, khóa thông minh Smart Key.', 'ACTIVE', NULL, NULL, 15.8, true
+SELECT 'Honda Vision 110', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga đô thị Honda' LIMIT 1), 32000000, 110, '1.85 L/100km', 94, 761, '/img/vehicles/Honda_Vision_110.webp', 'Xe tay ga quốc dân gọn nhẹ, khóa thông minh Smart Key.', 'ACTIVE', NULL, NULL, 15.8, true
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Honda Vision 110');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Honda Air Blade 125', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga đô thị Honda' LIMIT 1), 42500000, 125, '2.14 L/100km', 113, 775, '/img/placeholder-scooter.svg', 'Kiểu dáng thể thao nam tính, cốp 23.2 lít tích hợp cổng sạc.', 'ACTIVE', NULL, NULL, 23.2, true
+SELECT 'Honda Air Blade 125', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga đô thị Honda' LIMIT 1), 42500000, 125, '2.14 L/100km', 113, 775, '/img/vehicles/Honda_Air_Blade_125.webp', 'Kiểu dáng thể thao nam tính, cốp 23.2 lít tích hợp cổng sạc.', 'ACTIVE', NULL, NULL, 23.2, true
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Honda Air Blade 125');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Honda SH 160i ABS', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga cao cấp Honda' LIMIT 1), 96000000, 160, '2.37 L/100km', 133, 799, '/img/placeholder-scooter.svg', 'Xe tay ga cao cấp phong cách châu Âu, ABS 2 kênh.', 'ACTIVE', NULL, NULL, 28.0, true
+SELECT 'Honda SH 160i ABS', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Honda' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga cao cấp Honda' LIMIT 1), 96000000, 160, '2.37 L/100km', 133, 799, '/img/vehicles/Honda_SH_160i_ABS.webp', 'Xe tay ga cao cấp phong cách châu Âu, ABS 2 kênh.', 'ACTIVE', NULL, NULL, 28.0, true
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Honda SH 160i ABS');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Yamaha Grande Hybrid', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Yamaha' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga thời trang Yamaha' LIMIT 1), 46500000, 125, '1.66 L/100km', 101, 790, '/img/placeholder-scooter.svg', 'Xe tay ga thanh lịch siêu tiết kiệm xăng với trợ lực Hybrid.', 'ACTIVE', NULL, NULL, 27.0, true
+SELECT 'Yamaha Grande Hybrid', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Yamaha' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga thời trang Yamaha' LIMIT 1), 46500000, 125, '1.66 L/100km', 101, 790, '/img/vehicles/Yamaha_Grande_Hybrid.webp', 'Xe tay ga thanh lịch siêu tiết kiệm xăng với trợ lực Hybrid.', 'ACTIVE', NULL, NULL, 27.0, true
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Yamaha Grande Hybrid');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Yamaha NVX 155 VVA', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Yamaha' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga thể thao Yamaha' LIMIT 1), 54500000, 155, '2.19 L/100km', 125, 790, '/img/placeholder-scooter.svg', 'Xe tay ga thể thao động cơ 155cc mạnh mẽ.', 'ACTIVE', NULL, NULL, 25.0, true
+SELECT 'Yamaha NVX 155 VVA', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Yamaha' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga thể thao Yamaha' LIMIT 1), 54500000, 155, '2.19 L/100km', 125, 790, '/img/vehicles/Yamaha_NVX_155_VVA.webp', 'Xe tay ga thể thao động cơ 155cc mạnh mẽ.', 'ACTIVE', NULL, NULL, 25.0, true
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Yamaha NVX 155 VVA');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'Suzuki Burgman Street 125', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Suzuki' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga đô thị Suzuki' LIMIT 1), 48500000, 125, '1.96 L/100km', 110, 780, '/img/placeholder-scooter.svg', 'Tư thế ngồi thoải mái đường dài, sàn để chân rộng.', 'ACTIVE', NULL, NULL, 21.5, false
+SELECT 'Suzuki Burgman Street 125', 'SCOOTER', (SELECT id FROM brand WHERE name = 'Suzuki' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga đô thị Suzuki' LIMIT 1), 48500000, 125, '1.96 L/100km', 110, 780, '/img/vehicles/Suzuki_Burgman_Street_125.avif', 'Tư thế ngồi thoải mái đường dài, sàn để chân rộng.', 'ACTIVE', NULL, NULL, 21.5, false
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'Suzuki Burgman Street 125');
 
 INSERT INTO vehicle (name, vehicle_type, brand_id, category_id, base_price, engine_cc, fuel_consumption, weight, seat_height, image_url, description, status, gear_count, clutch_type, trunk_capacity, smart_key)
-SELECT 'SYM Attila 125', 'SCOOTER', (SELECT id FROM brand WHERE name = 'SYM' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga phổ thông SYM' LIMIT 1), 33500000, 125, '2.15 L/100km', 108, 765, '/img/placeholder-scooter.svg', 'Thiết kế cổ điển thanh lịch, cốp rộng cho nhu cầu gia đình.', 'ACTIVE', NULL, NULL, 20.0, false
+SELECT 'SYM Attila 125', 'SCOOTER', (SELECT id FROM brand WHERE name = 'SYM' LIMIT 1), (SELECT id FROM category WHERE name = 'Xe ga phổ thông SYM' LIMIT 1), 33500000, 125, '2.15 L/100km', 108, 765, '/img/vehicles/SYM_Attila_125.png', 'Thiết kế cổ điển thanh lịch, cốp rộng cho nhu cầu gia đình.', 'ACTIVE', NULL, NULL, 20.0, false
 WHERE NOT EXISTS (SELECT 1 FROM vehicle WHERE name = 'SYM Attila 125');
+
+-- Cap nhat anh that cho cac mau xe da seed truoc do
+UPDATE vehicle SET image_url = '/img/vehicles/Honda_Wave_Alpha_110.png' WHERE name = 'Honda Wave Alpha 110' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Honda_Future_125_FI.png' WHERE name = 'Honda Future 125 FI' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Honda_Winner_X_150.webp' WHERE name = 'Honda Winner X 150' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Yamaha_Sirius_FI.webp' WHERE name = 'Yamaha Sirius FI' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Yamaha_Exciter_155_VVA.webp' WHERE name = 'Yamaha Exciter 155 VVA' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Suzuki_Raider_R150.png' WHERE name = 'Suzuki Raider R150' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/SYM_Elegant_110.png' WHERE name = 'SYM Elegant 110' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Honda_Vision_110.webp' WHERE name = 'Honda Vision 110' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Honda_Air_Blade_125.webp' WHERE name = 'Honda Air Blade 125' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Honda_SH_160i_ABS.webp' WHERE name = 'Honda SH 160i ABS' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Yamaha_Grande_Hybrid.webp' WHERE name = 'Yamaha Grande Hybrid' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Yamaha_NVX_155_VVA.webp' WHERE name = 'Yamaha NVX 155 VVA' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/Suzuki_Burgman_Street_125.avif' WHERE name = 'Suzuki Burgman Street 125' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
+UPDATE vehicle SET image_url = '/img/vehicles/SYM_Attila_125.png' WHERE name = 'SYM Attila 125' AND (image_url IS NULL OR image_url LIKE '/img/placeholder-%');
 
 -- 5. Phien ban mau sac va ton kho (chi them neu chua co phien ban nao)
 INSERT INTO vehicle_variant (vehicle_id, color_name, color_hex, price_adjustment, stock_qty, sku)

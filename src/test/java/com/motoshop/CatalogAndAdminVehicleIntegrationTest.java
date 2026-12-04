@@ -209,4 +209,20 @@ class CatalogAndAdminVehicleIntegrationTest {
         assertEquals(VehicleStatus.DRAFT, cloned.getStatus());
         assertEquals(1, cloned.getVariants().size());
     }
+
+    @Test
+    void seededVehiclesServeRealImagesFromStaticAndImageDirectory() throws Exception {
+        List<Vehicle> active = vehicleRepository.findByStatus(VehicleStatus.ACTIVE);
+        assertEquals(14, active.size());
+        for (Vehicle v : active) {
+            assertNotNull(v.getImageUrl());
+            assertTrue(v.getImageUrl().startsWith("/img/vehicles/"),
+                    "Expected real vehicle image for " + v.getName() + " but got " + v.getImageUrl());
+            mockMvc.perform(get(v.getImageUrl())).andExpect(status().isOk());
+        }
+        mockMvc.perform(get("/image/Honda_Wave_Alpha_110.png")).andExpect(status().isOk());
+        mockMvc.perform(get("/vehicles"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/img/vehicles/")));
+    }
 }
