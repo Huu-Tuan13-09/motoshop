@@ -56,7 +56,7 @@ Sau khi đã nạp `env.bat`:
 - **Khách & Công khai**: `/`, `/vehicles`, `/vehicles/{id}`, `/compare`, `/quote` (Giá lăn bánh + Trả góp), `/login`, `/register`.
 - **Khách đã đăng nhập**: `/cart`, `/checkout`, `/orders`, `/orders/{id}`, `/test-drive`, `/notifications`.
 - **Staff & Admin**: `/admin`, `/admin/orders`, `/admin/test-drives`.
-- **Chỉ Admin**: `/admin/vehicles`, `/admin/stock`, `/admin/action-log`, `/admin/promotions`, `/admin/reports/{revenue|inventory|top-selling}`.
+- **Chỉ Admin**: `/admin/vehicles`, `/admin/categories`, `/admin/stock`, `/admin/action-log`, `/admin/promotions`, `/admin/reports/{revenue|inventory|top-selling}`, `/admin/users`.
 
 ## 6. Cấu trúc thư mục & Tài liệu (`docs/`)
 ```text
@@ -64,26 +64,29 @@ Sau khi đã nạp `env.bat`:
 ├── env.bat                     # Kích hoạt môi trường JDK 22 + Maven cục bộ
 ├── pom.xml                     # Cấu hình Maven (Java 17 release, Spring Boot 3.4.3)
 ├── docs/                       # Tài liệu phân tích, thiết kế, UML, ERD & báo cáo
+│   ├── srs-use-case.md
 │   ├── uml-pattern-creational.md
 │   ├── uml-pattern-structural.md
 │   ├── uml-pattern-behavioral.md
 │   ├── sequence-checkout.md
 │   ├── erd-final.md
 │   ├── bao-cao-tong-hop-patterns.md
+│   ├── slide-thuyet-trinh.md
 │   └── giai-doan-2..7-*.md
 └── src/
     ├── main/
     │   ├── java/com/motoshop/  # config, controller, model, repository, service, dto, exception, pattern
     │   └── resources/          # templates, static, application*.properties, data.sql
-    └── test/java/com/motoshop/ # Unit & integration tests (75 tests)
+    └── test/java/com/motoshop/ # Unit & integration tests (76 tests)
 ```
 
 ## 7. Tiến độ thực hiện
 - [x] **Giai đoạn 0**: Khởi tạo môi trường cô lập, cấu trúc project Spring Boot, cấu hình `dev` (H2) & `mysql`, `AGENTS.md`, `.gitignore`, `README.md`, và khởi tạo Git.
+- [x] **Giai đoạn 1**: Phân tích & thiết kế (`docs/srs-use-case.md`, ERD, UML, Sequence Diagram Checkout).
 - [x] **Giai đoạn 2**: Entity & Repository theo ERD, `data.sql` dữ liệu mẫu, layout Thymeleaf (Bootstrap 5), đăng ký/đăng nhập (BCrypt), phân quyền 4 vai trò, và Singleton `ShopConfig`.
 - [x] **Giai đoạn 3**: Danh mục xe, lọc/tìm kiếm, chi tiết, so sánh tối đa 3 xe, Admin CRUD & nhân bản xe; áp dụng **Composite**, **Factory Method**, **Prototype**, **Proxy**.
 - [x] **Giai đoạn 4**: Trang tính giá lăn bánh (`Decorator`) và tính trả góp từng kỳ (`Strategy`) tại `/quote`.
 - [x] **Giai đoạn 5**: Giỏ hàng (`/cart`), thanh toán đặt cọc/đủ (`/checkout`), theo dõi & hủy đơn (`/orders/**`); áp dụng **Builder**, **Chain of Responsibility**, **Adapter**, **State** và **CheckoutFacade**.
 - [x] **Giai đoạn 6**: Thông báo & sự kiện (`/notifications`); áp dụng **Bridge** và **Observer** cho cập nhật tồn kho, lịch sử trạng thái đơn và cảnh báo tồn kho thấp.
-- [x] **Giai đoạn 7**: Quản trị & báo cáo (`/admin/orders`, `/admin/test-drives`, `/admin/promotions`, `/admin/stock`, `/admin/action-log`, `/admin/reports/**`, `/test-drive`); áp dụng **Command** (có hoàn tác) và **Template Method** (HTML & CSV).
-- [x] **Giai đoạn 8**: Kiểm thử tổng thể (`mvn test` — 75/75 test đạt), hoàn thiện UML các nhóm pattern, Sequence Diagram checkout, ERD cuối cùng, bảng tổng hợp báo cáo và `README.md`.
+- [x] **Giai đoạn 7**: Quản trị & báo cáo (`/admin/orders`, `/admin/test-drives`, `/admin/promotions`, `/admin/categories`, `/admin/users`, `/admin/stock`, `/admin/action-log`, `/admin/reports/**`, `/test-drive`); áp dụng **Command** (có hoàn tác) và **Template Method** (HTML & CSV).
+- [x] **Giai đoạn 8**: Kiểm thử tổng thể (`mvn test` — 76/76 test đạt), hoàn thiện UML các nhóm pattern, Sequence Diagram checkout, ERD cuối cùng, bảng tổng hợp báo cáo, slide thuyết trình và `README.md`.

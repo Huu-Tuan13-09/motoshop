@@ -10,6 +10,7 @@ import java.util.List;
 
 public interface VehicleRepository extends JpaRepository<Vehicle, Long>, JpaSpecificationExecutor<Vehicle> {
     List<Vehicle> findByStatus(VehicleStatus status);
+    boolean existsByCategoryId(Long categoryId);
     long countByStatus(VehicleStatus status);
     long countByVehicleTypeAndStatus(VehicleType vehicleType, VehicleStatus status);
 

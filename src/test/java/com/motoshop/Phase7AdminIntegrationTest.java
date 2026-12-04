@@ -9,10 +9,12 @@ import com.motoshop.model.entity.Vehicle;
 import com.motoshop.model.entity.VehicleVariant;
 import com.motoshop.model.enums.OrderStatus;
 import com.motoshop.model.enums.PaymentMethod;
+import com.motoshop.model.enums.Role;
 import com.motoshop.model.enums.TestDriveStatus;
 import com.motoshop.model.enums.VehicleStatus;
 import com.motoshop.pattern.structural.facade.CheckoutFacade;
 import com.motoshop.repository.AdminActionLogRepository;
+import com.motoshop.repository.CategoryRepository;
 import com.motoshop.repository.NotificationRepository;
 import com.motoshop.repository.OrderRepository;
 import com.motoshop.repository.PromotionRepository;
@@ -70,6 +72,8 @@ class Phase7AdminIntegrationTest {
     private NotificationRepository notificationRepository;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private CategoryRepository categoryRepository;
 
     @Test
     void roleAccessControlSeparatesCustomerStaffAndAdmin() throws Exception {
@@ -211,5 +215,39 @@ class Phase7AdminIntegrationTest {
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection());
         assertEquals(0, originalPrice.compareTo(vehicleRepository.findById(vehicle.getId()).orElseThrow().getBasePrice()));
+    }
+
+    @Test
+    void adminManagesCategoriesAndUsersWithRoleGuards() throws Exception {
+        mockMvc.perform(get("/admin/categories").with(user("staff@motoshop.vn").roles("STAFF")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/users").with(user("staff@motoshop.vn").roles("STAFF")))
+                .andExpect(status().isForbidden());
+
+        long beforeCount = categoryRepository.count();
+        mockMvc.perform(post("/admin/categories")
+                        .with(user("admin@motoshop.vn").roles("ADMIN"))
+                        .with(csrf())
+                        .param("name", "Xe thể thao demo"))
+                .andExpect(status().is3xxRedirection());
+        assertEquals(beforeCount + 1, categoryRepository.count());
+
+        User customer = userRepository.findByEmail("binh.tran@motoshop.vn").orElseThrow();
+        mockMvc.perform(get("/admin/users").with(user("admin@motoshop.vn").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("binh.tran@motoshop.vn")));
+
+        mockMvc.perform(post("/admin/users/" + customer.getId() + "/role")
+                        .with(user("admin@motoshop.vn").roles("ADMIN"))
+                        .with(csrf())
+                        .param("role", "STAFF"))
+                .andExpect(status().is3xxRedirection());
+        assertEquals(Role.STAFF, userRepository.findById(customer.getId()).orElseThrow().getRole());
+
+        mockMvc.perform(post("/admin/users/" + customer.getId() + "/toggle-enabled")
+                        .with(user("admin@motoshop.vn").roles("ADMIN"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection());
+        assertFalse(userRepository.findById(customer.getId()).orElseThrow().isEnabled());
     }
 }
